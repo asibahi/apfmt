@@ -17,7 +17,7 @@ An experimental Rust code formatter. Layouts are chosen by a printer based on th
 ## Usage
 
 ```bash
-cargo install --path apfmt     # installs `apfmt` and `cargo-apfmt`
+cargo install apfmt            # installs `apfmt` and `cargo-apfmt` from crates.io
 
 cargo apfmt                    # format the package of the current directory, in place
 cargo apfmt --check            # write nothing, list the files that would change, exit 1 if any
