@@ -1,5 +1,5 @@
 # Each output names the versions that print it, so equal outputs are one entry with more versions.
-# `scripts/differences_browser.py` computes from them whether apfmt agrees with style edition 2027.
+# `scripts/differences_browser.py` computes from them which outputs of rustfmt differ from apfmt.
 # Optional keys of an item: `changes_2027` says what rustfmt changed there in style edition 2027,
 # `verdict` (wanted, neutral or unwanted) whether apfmt should keep its own output.
 [[versions]]

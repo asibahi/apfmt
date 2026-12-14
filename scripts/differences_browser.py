@@ -2,9 +2,9 @@
 
     python3 scripts/differences_browser.py docs/rustfmt-differences.toml -o differences.html
 
-Every sample has the output of one version of apfmt and of rustfmt in each style edition. How style
-edition 2027 compares with apfmt (`STATUSES`) is computed from these outputs, for each sample and for
-the whole item; the optional `changes_2027` of an item says in words what rustfmt changed.
+Every sample has the output of one version of apfmt and of rustfmt in each style edition. Which
+outputs of rustfmt differ from apfmt (`STATUSES`) is computed from them, for each sample and for the
+whole item; the optional `changes_2027` of an item says in words what rustfmt changed.
 
 Highlights of an output come from comparing it with the output next to it. `highlight_lines` and
 `highlight_chunks` on an output replace them for that output: lines are 1-based, as in
@@ -23,26 +23,27 @@ from pathlib import Path
 
 DEFAULT_MAX_WIDTH = 100
 DEFAULT_TAB_SPACES = 4
+DEFAULT_EDITION = "2024"
 LEVELS = ("high", "medium", "low")
 
 OLD_STYLE, NEW_STYLE = "2024", "2027"
+# The outputs of rustfmt that apfmt differs from: the label, its meaning, and what a status says
+# when it is the only one.
 STATUSES = {
-    "differs": (
-        "Still differs in 2027",
-        "rustfmt formats this the same in style editions 2024 and 2027, and apfmt differs",
+    "both": (
+        "≠ 2024+2027",
+        "apfmt differs from rustfmt 2024 and 2027, which agree with each other",
+        "",
     ),
-    "changed": (
-        "Changed in 2027, still differs",
-        "rustfmt 2027 formats this differently from 2024, and apfmt differs from both",
+    "old": (
+        "≠ 2024",
+        "apfmt differs from rustfmt 2024, which differs from 2027",
+        "; apfmt agrees with 2027",
     ),
-    "new": ("New in 2027", "apfmt agrees with rustfmt 2024 but not with 2027"),
-    "partly": (
-        "Partly aligned with 2027",
-        "apfmt agrees with rustfmt 2027 in some of the samples",
-    ),
-    "aligned": (
-        "Aligned with 2027",
-        "apfmt differs from rustfmt 2024 but agrees with 2027",
+    "new": (
+        "≠ 2027",
+        "apfmt differs from rustfmt 2027, which differs from 2024",
+        "; apfmt agrees with 2024",
     ),
 }
 VERDICTS = {
@@ -551,31 +552,32 @@ def outputs_by_version(sample):
     return {v: o for o in sample["outputs"] for v in o["versions"]}
 
 
-def sample_status(sample, versions):
-    """The key of `STATUSES` for one sample, or None if all outputs are the same"""
+def sample_statuses(sample, versions):
+    """The keys of `STATUSES` for one sample, none if all outputs are the same"""
     outputs = outputs_by_version(sample)
     apfmt = outputs[versions.apfmt["id"]]
     old, new = (outputs[v["id"]] for v in (versions.old, versions.new))
-    if new is apfmt:
-        return None if old is apfmt else "aligned"
-    if old is apfmt:
-        return "new"
-    return "differs" if old is new else "changed"
+    if old is new:
+        return [] if old is apfmt else ["both"]
+    return [key for key, o in (("old", old), ("new", new)) if o is not apfmt]
 
 
-def item_status(item, versions):
-    """The common status of the samples; "partly" if only some of them are aligned"""
-    statuses = {sample_status(s, versions) for s in item["samples"]} - {None}
-    if len(statuses) == 1:
-        return statuses.pop()
-    return "partly" if "aligned" in statuses else "changed"
+def item_statuses(item, versions):
+    """The statuses of all samples, in the order of `STATUSES`"""
+    found = {key for s in item["samples"] for key in sample_statuses(s, versions)}
+    return [key for key in STATUSES if key in found]
 
 
-def status_badge(status):
-    label, meaning = STATUSES[status]
-    return (
-        f'<span class="status {status}" title="{html.escape(meaning)}">{label}</span>'
-    )
+def status_badges(statuses):
+    badges = []
+    for key in statuses:
+        label, meaning, alone = STATUSES[key]
+        if len(statuses) == 1:
+            meaning += alone
+        badges.append(
+            f'<span class="status {key}" title="{html.escape(meaning)}">{label}</span>'
+        )
+    return " ".join(badges)
 
 
 def anchor_link(anchor, what):
@@ -615,12 +617,11 @@ def render_comparisons(sample, versions):
 
 
 def render_sample(item, position, sample, versions):
-    status = sample_status(sample, versions)
-    badge = status_badge(status) if status else ""
+    badges = status_badges(sample_statuses(sample, versions))
+    edition = str(sample.get("edition", DEFAULT_EDITION))
+    # The language edition, easily confused with the style editions of the badges.
     chips = (
-        [f"edition {html.escape(str(sample['edition']))}"]
-        if "edition" in sample
-        else []
+        [f"parsed as Rust {html.escape(edition)}"] if edition != DEFAULT_EDITION else []
     )
     chips += [
         f"{html.escape(k)} = {html.escape(str(v))}"
@@ -647,14 +648,14 @@ def render_sample(item, position, sample, versions):
     anchor = f"{item['id']}-{position}"
     return (
         f'<article class="sample" id="{html.escape(anchor)}"><h4><span>{inline(sample["title"])}</span>'
-        f"{anchor_link(anchor, 'sample')}{badge}{meta}</h4>{note}{input_view}"
+        f"{anchor_link(anchor, 'sample')}{badges}{meta}</h4>{note}{input_view}"
         f"{render_comparisons(sample, versions)}</article>"
     )
 
 
 def render_item(item, versions, names):
     level = item.get("level", "low")
-    status = item_status(item, versions)
+    statuses = item_statuses(item, versions)
     tags = item.get("tags", [])
     search = " ".join(
         [
@@ -675,11 +676,11 @@ def render_item(item, versions, names):
     tag_html = "".join(f'<span class="tag">{html.escape(t)}</span>' for t in tags)
     parts = [
         (
-            f'<section class="item" id="{html.escape(item["id"])}" data-level="{level}" data-status="{status}"'
+            f'<section class="item" id="{html.escape(item["id"])}" data-level="{level}" data-statuses="{" ".join(statuses)}"'
             f' data-tags="{html.escape(" ".join(tags))}" data-search="{html.escape(search.lower())}">'
         ),
         f"<header><h3>{inline(item['name'])} {anchor_link(item['id'], 'topic')}</h3>",
-        f'<div class="meta"><span class="level {level}">{level}</span>{status_badge(status)}{verdict_html}{tag_html}</div>',
+        f'<div class="meta"><span class="level {level}">{level}</span>{status_badges(statuses)}{verdict_html}{tag_html}</div>',
     ]
     if item.get("summary"):
         parts.append(f'<p class="summary">{inline(item["summary"])}</p>')
@@ -768,15 +769,16 @@ def check_data(data):
         sys.exit("error: " + "\nerror: ".join(problems))
 
 
-def nav_status(status):
-    return "" if status == "differs" else f"<br>{status_badge(status)}"
+def nav_statuses(statuses):
+    """The badges of an item in the navigation, without the most common one alone"""
+    return "" if statuses == ["both"] else f"<br>{status_badges(statuses)}"
 
 
 def render_page(data, title):
     check_data(data)
     versions = Versions(data["versions"])
     items = data["item"]
-    statuses = {item["id"]: item_status(item, versions) for item in items}
+    statuses = {item["id"]: item_statuses(item, versions) for item in items}
     names = {item["id"]: item["name"] for item in items}
     tags = sorted({t for item in items for t in item.get("tags", [])})
     nav, main = [], []
@@ -786,7 +788,7 @@ def render_page(data, title):
             continue
         links = "".join(
             f'<li data-for="{html.escape(i["id"])}"><a href="#{html.escape(i["id"])}">{inline(i["name"])}'
-            f"{nav_status(statuses[i['id']])}</a></li>"
+            f"{nav_statuses(statuses[i['id']])}</a></li>"
             for i in group
         )
         nav.append(
@@ -803,11 +805,11 @@ def render_page(data, title):
         for t in tags
     )
     samples = sum(len(i.get("samples", [])) for i in items)
-    used = list(statuses.values())
+    used = [key for keys in statuses.values() for key in keys]
     status_chips = "".join(
         f'<button class="fchip" data-filter-status="{key}" aria-pressed="true" title="{html.escape(meaning)}">'
         f"{label} ({used.count(key)})</button>"
-        for key, (label, meaning) in STATUSES.items()
+        for key, (label, meaning, _) in STATUSES.items()
         if key in used
     )
     versions_html = "".join(
@@ -844,8 +846,8 @@ PAGE = """<!doctype html>
   <input id="search" type="search" placeholder="Search ( / )" aria-label="Search differences">
   <div class="filters" role="group" aria-label="Importance">@LEVELS@</div>
   <details class="tagbox"><summary>More filters</summary>
-    <h2>Style edition 2027</h2>
-    <div class="filters" role="group" aria-label="Style edition 2027">@STATUSES@</div>
+    <h2>Differs from rustfmt</h2>
+    <div class="filters" role="group" aria-label="Differs from rustfmt">@STATUSES@</div>
     <h2>Tags</h2>
     <div class="filters" role="group" aria-label="Tags">@TAGS@</div>
   </details>
@@ -860,6 +862,8 @@ PAGE = """<!doctype html>
 """
 
 CSS = """
+/* Noto Sans has no ≠, and browsers then draw it badly from = and a slash. */
+@font-face { font-family: "Not Equal"; src: local("DejaVu Sans"), local("Noto Sans Math"); unicode-range: U+2260; }
 :root {
   color-scheme: light;
   --bg: #ffffff; --panel: #ffffff; --sunk: #f3f3ef; --line: #dcdcd4; --text: #1f2328; --dim: #646a73;
@@ -874,7 +878,7 @@ CSS = """
 html { scroll-padding-top: 12px; }
 body { margin: 0; background: var(--bg); color: var(--text); display: grid;
   grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh;
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  font: 15px/1.5 "Not Equal", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 code { font: 0.92em ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
@@ -913,7 +917,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 .fchip.level[aria-pressed="false"] { color: var(--dim); }
 .tag, .chip { font-size: 12px; background: var(--sunk); color: var(--dim); border-radius: 10px; padding: 0 8px; }
 .status { font-size: 11.5px; font-weight: 600; border: 1px solid currentColor; border-radius: 10px; padding: 0 7px; color: var(--dim); }
-.status.aligned, .status.partly { color: var(--low); } .status.new { color: var(--high); } .status.changed { color: var(--medium); }
+.status.old { color: var(--accent); } .status.new { color: var(--high); }
 #nav .status { font-size: 11px; font-weight: 400; }
 .versus { margin: 14px 0 4px; font-size: 13px; font-weight: 600; }
 .summary { margin: 4px 0 0; }
@@ -1020,7 +1024,7 @@ JS = r"""
     matching = items.filter((item) => {
       const itemTags = item.dataset.tags.split(' ');
       return levels.has(item.dataset.level)
-        && statuses.has(item.dataset.status)
+        && item.dataset.statuses.split(' ').some((s) => statuses.has(s))
         && tags.every((t) => itemTags.includes(t))
         && words.every((w) => item.dataset.search.includes(w));
     });
@@ -1037,11 +1041,25 @@ JS = r"""
     }
     showCurrent();
   }
+
+  // Levels and statuses start all selected: a click then selects only that chip, and a click on the
+  // only selected one selects all again. Tags start unselected and are plain toggles.
+  function toggleChip(chip) {
+    const pressed = (b) => b.getAttribute('aria-pressed') === 'true';
+    const press = (b, on) => b.setAttribute('aria-pressed', String(on));
+    const group = $$('.fchip', chip.closest('.filters'));
+    const selected = group.filter(pressed);
+    if ('filterTag' in chip.dataset) press(chip, !pressed(chip));
+    else if (selected.length === group.length) group.forEach((b) => press(b, b === chip));
+    else if (selected.length === 1 && selected[0] === chip) group.forEach((b) => press(b, true));
+    else press(chip, !pressed(chip));
+  }
+
   search.addEventListener('input', applyFilters);
   document.addEventListener('click', (e) => {
     const chip = e.target.closest('.fchip');
     if (!chip) return;
-    chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    toggleChip(chip);
     applyFilters();
   });
   document.addEventListener('keydown', (e) => {
