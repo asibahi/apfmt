@@ -15,9 +15,3 @@ mod a;
 mod d; /* trailing
           block */
 mod e;
-
-// rustfmt sorts only outside of functions
-fn f() {
-    mod a;
-    mod b;
-}

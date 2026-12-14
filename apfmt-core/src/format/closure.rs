@@ -11,7 +11,7 @@ use super::item::closure_header_layouts;
 use super::ty::format_ret_type;
 use crate::format::common::push_modifiers;
 use crate::formatter::{Builder, Formatter, Frag};
-use crate::syntax_utils::has_attrs;
+use crate::syntax_utils::{has_attrs, is_statements_placeholder};
 use ra_ap_syntax::AstNode;
 use ra_ap_syntax::ast::{BlockExpr, ClosureExpr, Expr};
 
@@ -37,9 +37,9 @@ fn closure_body(expr: &ClosureExpr) -> ClosureBody {
     }
     let blocks = NestedPlainBlocks::of(block.clone());
     match single_line_block_expr(&blocks.inner) {
-        Some(inner) => ClosureBody::InBraces(blocks, inner),
-        None if blocks.inner != block => ClosureBody::InnerBlock(blocks),
-        None => ClosureBody::Block(block),
+        Some(inner) if !is_statements_placeholder(&inner) => ClosureBody::InBraces(blocks, inner),
+        _ if blocks.inner != block => ClosureBody::InnerBlock(blocks),
+        _ => ClosureBody::Block(block),
     }
 }
 

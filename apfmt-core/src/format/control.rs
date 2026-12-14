@@ -17,9 +17,10 @@ use crate::formatter::Edge::{Operator, Word};
 use crate::formatter::{Builder, Formatter, Frag};
 use crate::layout::head::{HeadLayouts, pattern_head};
 use crate::layout::list::{Delimiters, Overflow};
-use crate::syntax_utils::has_attrs;
+use crate::syntax_utils::{has_attrs, is_statements_placeholder};
 use ra_ap_syntax::ast::{
-    Expr, ForExpr, HasAttrs, HasLoopBody, LoopExpr, MatchArm, MatchExpr, WhileExpr,
+    Expr, ForExpr, HasAttrs, HasLoopBody, LoopExpr, MatchArm, MatchArmList, MatchExpr, Pat,
+    WhileExpr,
 };
 use ra_ap_syntax::{AstNode, SyntaxKind};
 
@@ -115,14 +116,25 @@ pub(super) fn match_expr_layouts(fmt: &Formatter, expr: &MatchExpr) -> (Frag, Op
 
 fn match_expr_parts(fmt: &Formatter, expr: &MatchExpr) -> (HeadLayouts, Frag) {
     let head = format_head_expr(fmt, expr.expr().unwrap());
-    let list = expr.match_arm_list().unwrap();
-    let group = fmt.align_group();
-    let arms = list
-        .arms()
-        .map(|arm| format_skippable_with_attrs(fmt, &arm, || format_match_arm(fmt, &arm, group)));
-    let lines = list.attrs().map(|attr| format_attr(fmt, attr)).chain(arms);
-    let arms = Delimiters::braces_of(list.syntax()).format_list_block(fmt, lines);
+    let arms = format_match_arm_list(fmt, &expr.match_arm_list().unwrap(), |pat| {
+        pat_layouts(fmt, pat)
+    });
     (head, arms)
+}
+
+pub(super) fn format_match_arm_list(
+    fmt: &Formatter,
+    list: &MatchArmList,
+    format_pat: impl Fn(Pat) -> HeadLayouts,
+) -> Frag {
+    let group = fmt.align_group();
+    let arms = list.arms().map(|arm| {
+        format_skippable_with_attrs(fmt, &arm, || {
+            format_match_arm(fmt, &arm, format_pat(arm.pat().unwrap()), group)
+        })
+    });
+    let lines = list.attrs().map(|attr| format_attr(fmt, attr)).chain(arms);
+    Delimiters::braces_of(list.syntax()).format_list_block(fmt, lines)
 }
 
 /// `{}`, without comments
@@ -160,7 +172,11 @@ fn arm_body_layouts(fmt: &Formatter, body: Expr) -> ArmBodyLayouts {
         Expr::BlockExpr(block) if plain_stmt_list(&block).is_some() => {
             let blocks = NestedPlainBlocks::of(block);
             match single_line_block_expr(&blocks.inner) {
-                Some(expr) if !matches!(expr, Expr::MacroExpr(_)) => (expr, Some(blocks)),
+                Some(expr)
+                    if !matches!(expr, Expr::MacroExpr(_)) && !is_statements_placeholder(&expr) =>
+                {
+                    (expr, Some(blocks))
+                }
                 _ => {
                     let block = format_block_expr(fmt, blocks.inner.clone());
                     return ArmBodyLayouts {
@@ -235,8 +251,12 @@ fn arm_body_layouts(fmt: &Formatter, body: Expr) -> ArmBodyLayouts {
 
 /// `pat if guard => body,`: the body after `=>` with a comma, or in a block without one (unless
 /// `match_block_trailing_comma`); with a guard, broken before `if`
-fn format_match_arm(fmt: &Formatter, arm: &MatchArm, group: Option<AlignGroup>) -> Frag {
-    let pat = pat_layouts(fmt, arm.pat().unwrap());
+fn format_match_arm(
+    fmt: &Formatter,
+    arm: &MatchArm,
+    pat: HeadLayouts,
+    group: Option<AlignGroup>,
+) -> Frag {
     let all_pat = pat.clone().all(fmt);
     let guard = arm.guard().map(|guard| {
         let condition = format_guard_condition(fmt, guard.condition().unwrap());

@@ -1,26 +1,32 @@
 //! Macro calls and macro definitions (`macro_rules!`)
 
+use super::attr::format_cfg_predicate;
 use super::common::format_name;
+use super::control::format_match_arm_list;
 use super::expr::{format_expr, plain_stmt_list, single_line_block_expr};
 use super::expr_list::{format_array_expr, format_expr_list, is_simple_expr};
 use super::format_reindented;
 use super::item::format_item_list;
+use super::pat::pat_layouts;
 use super::path::format_path;
 use super::stmt::format_transcriber_block;
 use crate::comments::{has_comments, is_code_kind, prev_code_token};
 use crate::formatter::Edge::{BraceClose, BraceOpen, Close, Open, Operator, Tight, Word};
 use crate::formatter::{Builder, Formatter, Frag};
+use crate::layout::head::HeadLayouts;
 use crate::layout::list::{Delimiters, TrailingSeparator};
 use crate::syntax_utils::{
-    MacroArgs, MacroRule, macro_rules_rules, macro_token_tree, parse_macro_args, parse_transcriber,
+    MacroArgs, MacroRule, macro_rules_rules, macro_token_tree, parse_cfg_predicate,
+    parse_macro_args, parse_transcriber,
 };
 use ra_ap_syntax::ast::{
-    ArgList, ArrayExpr, BlockExpr, Expr, HasName, ItemList, MacroCall, MacroRules, StmtList,
+    ArgList, ArrayExpr, BlockExpr, Expr, HasName, ItemList, MacroCall, MacroRules, Pat, StmtList,
 };
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode};
 
 /// `name!(args)`, `name![args]` or `name! { tokens }`: arguments that parse as expressions are laid
-/// out as call arguments or an array; others are kept as in the source
+/// out as call arguments or an array, the arms of `cfg_select!` as those of a `match`; others are
+/// kept as in the source
 pub(super) fn format_macro_call(fmt: &Formatter, call: &MacroCall) -> Frag {
     let mut builder = Builder::new(fmt);
     builder.push(format_path(fmt, call.path().unwrap()));
@@ -53,11 +59,28 @@ fn format_token_tree(fmt: &Formatter, call: &MacroCall) -> Frag {
                 )
             }
             MacroArgs::Array(array) => format_bracket_args(fmt, call, array),
+            MacroArgs::CfgArms(arms) => {
+                format_match_arm_list(fmt, &arms, |pat| cfg_arm_predicate_layouts(fmt, pat))
+            }
         },
     );
     match parsed {
         Some(frag) => frag.with_cursor(close),
         None => Delimiters::of_token_tree(tree).format_reindented(fmt),
+    }
+}
+
+/// `_`, or the predicate `pat` is the placeholder of
+fn cfg_arm_predicate_layouts(fmt: &Formatter, pat: Pat) -> HeadLayouts {
+    let token = pat.syntax().first_token().unwrap();
+    let predicate = (fmt.placeholders().get(&token))
+        .and_then(|text| parse_cfg_predicate(text, fmt.config().edition));
+    match predicate {
+        Some(predicate) => {
+            let frag = format_cfg_predicate(fmt, predicate).with_cursor(token);
+            HeadLayouts::other(fmt.keep_together(frag))
+        }
+        None => pat_layouts(fmt, pat),
     }
 }
 

@@ -1,8 +1,9 @@
 use crate::comments::{is_code_kind, is_comment_kind};
 use crate::syntax_utils::{
     MacroArgs, MacroRule, Placeholders, Reparsed, is_brace_macro, is_empty_where_clause,
-    is_sortable_item, is_stray_semicolon, line_column, macro_rules_rules, parse_macro_args,
-    parse_transcriber, takes_loop_semicolon, trailing_expr_stmt, trailing_jump_stmt,
+    is_sortable_item, is_statements_placeholder, is_stray_semicolon, line_column,
+    macro_rules_rules, parse_macro_args, parse_transcriber, takes_loop_semicolon,
+    trailing_expr_stmt, trailing_jump_stmt,
 };
 use ra_ap_syntax::ast::{self, HasAttrs, HasVisibility, Use, UseTree};
 use ra_ap_syntax::{
@@ -89,7 +90,8 @@ fn is_optional_block(node: &SyntaxNode) -> bool {
     node.first_token() == stmt_list.first_token()
         && stmt_list.children().count() == 1
         && stmt_list.children().all(|c| {
-            ast::Expr::cast(c.clone()).is_some_and(|e| !is_brace_macro(&e))
+            ast::Expr::cast(c.clone())
+                .is_some_and(|e| !is_brace_macro(&e) && !is_statements_placeholder(&e))
                 || is_trailing_jump_stmt(&c)
         })
 }
@@ -236,7 +238,7 @@ fn push_reparsed_steps(
     push_steps(&parsed.node, edition, &offset, &placeholders, out);
 }
 
-/// `(...)` as call arguments, `[...]` as an array, as the formatter parses it
+/// As the formatter parses them
 fn parse_macro_arguments(
     tree: &ast::TokenTree,
     edition: Edition,
@@ -549,6 +551,15 @@ mod tests {
         // The condition of `while` is not a loop body
         let input = "fn f() { while { g() } {} }";
         assert!(check_result_test(input, "fn f() { while { g(); } {} }").is_err());
+    }
+
+    #[test]
+    fn cfg_select_arms() {
+        let input = "cfg_select! { all(a,b,) => { f(1,) }, c = \"d\" => 2, _ => {} }";
+        let output = "cfg_select! { all(a, b) => f(1), c = \"d\" => 2, _ => {} }";
+        assert_eq!(check_result_test(input, output), Ok(()));
+        assert!(check_result_test(input, &output.replace("all", "any")).is_err());
+        assert!(check_result_test(input, &output.replace("f(1)", "f(2)")).is_err());
     }
 
     #[test]

@@ -5484,13 +5484,12 @@ id = 'mod-declarations-version-sorted'
 name = 'Module declarations are version-sorted'
 summary = 'apfmt and rustfmt 2027 sort `mod name;` declarations with numbers by value; rustfmt 2024 compares the names as plain strings.'
 description = '''
-Both formatters sort each group of consecutive `mod name;` declarations, unless `reorder_modules` is off. A blank line, a line with a comment or another item starts a new group. apfmt uses the version sorting that both already use for imports.
+Both formatters sort each group of consecutive `mod name;` declarations outside of function bodies, unless `reorder_modules` is off. A blank line, a line with a comment or another item starts a new group. apfmt uses the version sorting that both already use for imports.
 
 They also differ in a few details:
 
 - A module with `#[macro_use]` is not moved, and no other module is moved across it, since the order decides where its macros are visible. apfmt does the same for `macro_use` in a `cfg_attr`; rustfmt moves that module.
 - A comment ending the line of the last module moves with the module. rustfmt leaves it on the last line, behind another module.
-- apfmt also sorts declarations inside function bodies; rustfmt does not.
 
 In ~/sources and ~/sources2 this makes differences from rustfmt 2024 in 3 files.
 '''
@@ -9374,19 +9373,30 @@ fn f() {
 '''
 
 [[item]]
-id = 'cfg-select-kept'
-name = '`cfg_select!` is copied unchanged'
-summary = 'The nightly rustfmt formats the arms of `cfg_select!`; apfmt copies them unchanged.'
+id = 'cfg-select-formatted'
+name = 'The arms of `cfg_select!` are formatted'
+summary = 'apfmt and the nightly rustfmt format `cfg_select!` like a `match`; rustfmt 1.11.0-stable copies it unchanged.'
 description = '''
-`cfg_select!` has its own syntax, similar to `match`, which does not parse as macro arguments. apfmt copies it unchanged, like any such macro. Only 4 files in ~/sources and ~/sources2 use it.
+`cfg_select!` is a macro of the standard library with its own syntax, similar to `match`. apfmt formats its arms as those of a `match` and the predicates as in `#[cfg(...)]`.
+
+apfmt copies the call unchanged in some cases where the nightly rustfmt formats it:
+
+- It is written with `()` or `[]` instead of `{}`.
+- It is in the position of a type.
+- A predicate contains a comment.
+- An arm without braces has a comma outside of any brackets, as in `f::<A, B>()`.
+
+apfmt also does not sort the imports inside an arm, and it writes a trailing comma in a broken predicate list, as in `#[cfg(...)]`.
+
+Only 4 files in ~/sources and ~/sources2 use the macro.
 '''
 changes_2027 = '''
-This comes with the newer version, not with the style edition: rustfmt 1.12.0-nightly formats `cfg_select!` also in style edition 2024. rustfmt 1.11.0-stable copies it unchanged, as apfmt does.
+This comes with the newer version, not with the style edition: rustfmt 1.12.0-nightly formats `cfg_select!` also in style edition 2024.
 '''
-rationale = 'Copying is safe, but `cfg_select!` is a macro of the standard library with a fixed syntax, so formatting it would be useful.'
+rationale = 'The macro has a fixed syntax, so it can be formatted like the rest of the code.'
 level = "low"
 tags = ['macro']
-verdict = 'neutral'
+verdict = 'wanted'
 
 [item.style_guide]
 conforms = "unspecified"
@@ -9405,7 +9415,18 @@ fn name() -> &'static str {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt', 'rustfmt-2024']
+versions = ['apfmt', 'rustfmt-2027']
+output = '''
+fn name() -> &'static str {
+    cfg_select! {
+        windows => "windows",
+        _ => other(1, 2),
+    }
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024']
 output = '''
 fn name() -> &'static str {
     cfg_select! {
@@ -9415,14 +9436,95 @@ fn name() -> &'static str {
 }
 '''
 
+[[item.samples]]
+title = 'With items'
+edition = "2024"
+input = '''
+cfg_select! {
+    all(unix,not(target_os="macos")) => { mod unix; pub use unix::run; }
+    _ => { mod other; }
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt', 'rustfmt-2027']
+output = '''
+cfg_select! {
+    all(unix, not(target_os = "macos")) => {
+        mod unix;
+        pub use unix::run;
+    }
+    _ => {
+        mod other;
+    }
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024']
+output = '''
+cfg_select! {
+    all(unix,not(target_os="macos")) => { mod unix; pub use unix::run; }
+    _ => { mod other; }
+}
+'''
+
+[[item.samples]]
+title = 'Imports and a broken predicate'
+edition = "2024"
+input = '''
+cfg_select! {
+    all(target_os = "linux", target_arch = "x86_64", feature = "fast-system-calls") => {
+        use b::B;
+        use a::A;
+    }
+    _ => {}
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt']
+output = '''
+cfg_select! {
+    all(
+        target_os = "linux",
+        target_arch = "x86_64",
+        feature = "fast-system-calls",
+    ) => {
+        use b::B;
+        use a::A;
+    }
+    _ => {}
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024']
+output = '''
+cfg_select! {
+    all(target_os = "linux", target_arch = "x86_64", feature = "fast-system-calls") => {
+        use b::B;
+        use a::A;
+    }
+    _ => {}
+}
+'''
+
 [[item.samples.outputs]]
 versions = ['rustfmt-2027']
 output = '''
-fn name() -> &'static str {
-    cfg_select! {
-        windows => "windows",
-        _ => other(1, 2),
+cfg_select! {
+    all(
+        target_os = "linux",
+        target_arch = "x86_64",
+        feature = "fast-system-calls"
+    ) => {
+        use a::A;
+        use b::B;
     }
+    _ => {}
 }
 '''
 

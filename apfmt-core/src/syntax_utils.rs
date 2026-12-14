@@ -5,7 +5,8 @@ use rustc_hash::FxHashMap;
 use crate::comments::{is_code_kind, line_indentation};
 use ra_ap_syntax::ast::{self, HasAttrs, HasModuleItem};
 use ra_ap_syntax::{
-    AstNode, Edition, NodeOrToken, SourceFile, SyntaxKind, SyntaxNode, SyntaxToken, T, TextSize,
+    AstNode, Edition, NodeOrToken, SourceFile, SyntaxElement, SyntaxKind, SyntaxNode, SyntaxToken,
+    T, TextRange, TextSize,
 };
 
 pub(crate) fn has_attrs(node: &impl HasAttrs) -> bool {
@@ -163,6 +164,8 @@ impl<N: AstNode> Reparsed<N> {
 pub(crate) enum MacroArgs {
     List(ast::ArgList),
     Array(ast::ArrayExpr),
+    /// Of `cfg_select!`, the predicates but `_` replaced by placeholders
+    CfgArms(ast::MatchArmList),
 }
 
 impl MacroArgs {
@@ -170,11 +173,13 @@ impl MacroArgs {
         match self {
             MacroArgs::List(args) => args.syntax().clone(),
             MacroArgs::Array(array) => array.syntax().clone(),
+            MacroArgs::CfgArms(arms) => arms.syntax().clone(),
         }
     }
 }
 
-/// `(...)` as call arguments, `[...]` as an array; `None` for braces or arguments that do not parse
+/// `(...)` as call arguments, `[...]` as an array, the braces of `cfg_select!` as match arms; `None`
+/// for other braces or arguments that do not parse
 pub(crate) fn parse_macro_args(
     tree: &ast::TokenTree,
     edition: Edition,
@@ -185,8 +190,142 @@ pub(crate) fn parse_macro_args(
             .map(|parsed| parsed.map(MacroArgs::List)),
         SyntaxKind::L_BRACK => parse_token_tree::<ast::ArrayExpr>(tree, edition, placeholders)
             .map(|parsed| parsed.map(MacroArgs::Array)),
+        SyntaxKind::L_CURLY if is_cfg_select(tree) => {
+            parse_cfg_arms(tree, edition, placeholders).map(|parsed| parsed.map(MacroArgs::CfgArms))
+        }
         _ => None,
     }
+}
+
+/// The macro of the standard library; another path may be a macro with its own syntax
+fn is_cfg_select(tree: &ast::TokenTree) -> bool {
+    let call = tree.syntax().parent().and_then(ast::MacroCall::cast);
+    call.and_then(|call| call.path()).is_some_and(|path| {
+        matches!(
+            path.syntax().text().to_string().trim_start_matches("::"),
+            "cfg_select" | "std::cfg_select" | "core::cfg_select"
+        )
+    })
+}
+
+/// `{ predicate => { tokens } predicate => expr, _ => ... }` as match arms
+fn parse_cfg_arms(
+    tree: &ast::TokenTree,
+    edition: Edition,
+    placeholders: &Placeholders,
+) -> Option<Reparsed<ast::MatchArmList>> {
+    let predicates = cfg_arm_predicates(tree, edition, placeholders)?;
+    let mut text = String::new();
+    let mut substituted = Vec::new();
+    for token in tree.syntax().descendants_with_tokens() {
+        let Some(token) = token.into_token() else {
+            continue;
+        };
+        let predicate =
+            (predicates.iter()).find(|(range, _)| range.contains_range(token.text_range()));
+        if let Some((range, predicate)) = predicate {
+            if token.text_range().start() == range.start() {
+                let placeholder = "_cfg";
+                substituted.push((text.len(), placeholder.len(), predicate.clone()));
+                text.push_str(placeholder);
+            }
+            continue;
+        }
+        if let Some(source) = placeholders.get(&token) {
+            substituted.push((text.len(), token.text().len(), source.clone()));
+        }
+        text.push_str(token.text());
+    }
+    let substituted = SubstitutedText {
+        text,
+        placeholders: substituted,
+    };
+    let around = ("fn __apfmt() { match () ", " }");
+    reparse(tree, &substituted, around, edition, |file| {
+        file.syntax()
+            .descendants()
+            .find_map(ast::MatchArmList::cast)
+    })
+}
+
+/// The ranges of the predicates but `_`, each with its tokens separated by spaces and without
+/// trailing commas; `None` if it is not a list of arms, or with a comment in a predicate
+fn cfg_arm_predicates(
+    tree: &ast::TokenTree,
+    edition: Edition,
+    placeholders: &Placeholders,
+) -> Option<Vec<(TextRange, String)>> {
+    let elements: Vec<_> = (tree.syntax().children_with_tokens())
+        .filter(|e| is_code_kind(e.kind()))
+        .collect();
+    let mut rest = &elements[1..elements.len() - 1];
+    let mut predicates = Vec::new();
+    while !rest.is_empty() {
+        let arrow = rest
+            .windows(2)
+            .position(|w| w[0].kind() == T![=] && w[1].kind() == T![>])?;
+        let (first, last) = (rest[..arrow].first()?, rest[..arrow].last()?);
+        if arrow > 1 || first.kind() != T![_] {
+            let range = TextRange::new(first.text_range().start(), last.text_range().end());
+            let text = cfg_predicate_text(tree, range, placeholders)?;
+            parse_cfg_predicate(&text, edition)?;
+            predicates.push((range, text));
+        }
+        rest = &rest[arrow + 2..];
+        let is_block = rest
+            .first()?
+            .as_node()
+            .is_some_and(|node| node.first_token().is_some_and(|t| t.kind() == T!['{']));
+        let is_comma = |e: &SyntaxElement| e.kind() == T![,];
+        let end = if is_block {
+            1 + usize::from(rest.get(1).is_some_and(is_comma))
+        } else {
+            rest.iter().position(is_comma).map_or(rest.len(), |i| i + 1)
+        };
+        rest = &rest[end..];
+    }
+    Some(predicates)
+}
+
+fn cfg_predicate_text(
+    tree: &ast::TokenTree,
+    range: TextRange,
+    placeholders: &Placeholders,
+) -> Option<String> {
+    let mut texts: Vec<&str> = Vec::new();
+    let tokens: Vec<_> = (tree.syntax().descendants_with_tokens())
+        .filter_map(|e| e.into_token())
+        .filter(|t| range.contains_range(t.text_range()) && t.kind() != SyntaxKind::WHITESPACE)
+        .collect();
+    for token in &tokens {
+        if !is_code_kind(token.kind()) {
+            return None;
+        }
+        if token.kind() == T![')'] && texts.last() == Some(&",") {
+            texts.pop();
+        }
+        texts.push(placeholders.get(token).map_or(token.text(), String::as_str));
+    }
+    Some(texts.join(" "))
+}
+
+/// A predicate of `#[cfg(...)]`
+pub(crate) fn parse_cfg_predicate(text: &str, edition: Edition) -> Option<ast::CfgPredicate> {
+    let file = SourceFile::parse(&format!("#[cfg({text})] struct S;"), edition);
+    if !file.errors().is_empty() {
+        return None;
+    }
+    let root = file.tree();
+    let predicate = (root.syntax().descendants()).find_map(ast::CfgPredicate::cast)?;
+    (predicate.syntax().text() == text).then_some(predicate)
+}
+
+/// Of a repetition, a statement or an item, which may not stand for an expression
+const STATEMENTS_PLACEHOLDER: &str = "__apfmt_statements";
+
+/// `$($x)*` or `$x:stmt` as an expression: a block around it keeps its braces
+pub(crate) fn is_statements_placeholder(expr: &ast::Expr) -> bool {
+    expr.syntax().text() == STATEMENTS_PLACEHOLDER
 }
 
 struct SubstitutedText {
@@ -196,7 +335,7 @@ struct SubstitutedText {
 }
 
 /// The text of `tree`; with `specifiers` (a `macro_rules!` transcriber), `$name` is replaced by a
-/// same-width token valid for its fragment, a single-line repetition by `_rep`
+/// token valid for its fragment, a single-line repetition by `STATEMENTS_PLACEHOLDER`
 fn substituted_text(
     tree: &ast::TokenTree,
     specifiers: Option<&FxHashMap<String, String>>,
@@ -218,7 +357,7 @@ fn substituted_text(
                 if source.contains('\n') {
                     return None;
                 }
-                let placeholder = "_rep";
+                let placeholder = STATEMENTS_PLACEHOLDER;
                 substituted.push((text.len(), placeholder.len(), source));
                 text.push_str(placeholder);
                 i = end + 1;
@@ -229,6 +368,7 @@ fn substituted_text(
             let placeholder = match specifiers.get(name.text()).map(String::as_str) {
                 Some("lifetime") => format!("'{}", name.text()),
                 Some("vis") => "pub".to_string(),
+                Some("stmt" | "item") => STATEMENTS_PLACEHOLDER.to_string(),
                 _ => format!("_{}", name.text()),
             };
             let source = format!("${}", name.text());

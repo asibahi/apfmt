@@ -3,11 +3,13 @@
 use super::groups::{group_range, item_containers, item_groups, item_range};
 use super::sort::VersionName;
 use ra_ap_syntax::ast::{HasName, Module};
-use ra_ap_syntax::{AstNode, SourceFile, SyntaxNode, TextRange};
+use ra_ap_syntax::{AstNode, SourceFile, SyntaxKind, SyntaxNode, TextRange};
 
-/// One edit per group of declarations that is not sorted
+/// One edit per group of declarations that is not sorted; those in function bodies are kept (as in
+/// rustfmt)
 pub(super) fn module_edits(file: &SourceFile, source: &str) -> Vec<(TextRange, String)> {
     item_containers(file)
+        .filter(|container| container.kind() != SyntaxKind::STMT_LIST)
         .flat_map(|container| item_groups(&container, module_declaration))
         .filter(|group| !group.is_sorted_by_key(module_name))
         .map(|mut group| {
@@ -72,6 +74,11 @@ mod tests {
             let source = format!("mod c;\n#[{attr}]\nmod b;\nmod a;\n");
             assert_eq!(rewrite(&source), None, "{attr}");
         }
+    }
+
+    #[test]
+    fn function_bodies_stay() {
+        assert_eq!(rewrite("fn f() {\n    mod b;\n    mod a;\n}\n"), None);
     }
 
     #[test]

@@ -218,7 +218,7 @@ fn format_unsafe_meta(fmt: &Formatter, meta: UnsafeMeta) -> Frag {
     builder.into_frag()
 }
 
-fn format_cfg_predicate(fmt: &Formatter, predicate: CfgPredicate) -> Frag {
+pub(super) fn format_cfg_predicate(fmt: &Formatter, predicate: CfgPredicate) -> Frag {
     match predicate {
         CfgPredicate::CfgAtom(atom) => format_cfg_atom(fmt, atom),
         CfgPredicate::CfgComposite(composite) => {

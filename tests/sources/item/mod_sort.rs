@@ -39,3 +39,9 @@ mod inner {
     use d;
     use c;
 }
+
+// Not sorted in function bodies
+fn f() {
+    mod b;
+    mod a;
+}
