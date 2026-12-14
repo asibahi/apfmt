@@ -6,7 +6,7 @@
 id = "apfmt"
 tool = "apfmt"
 label = "apfmt"
-release = "0.1.0 (after 5449739)"
+release = "0.2.0"
 
 [[versions]]
 id = "rustfmt-2024"
