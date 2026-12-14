@@ -12,13 +12,13 @@ fn f() {
             _ => x,
         }
         for item in &self.allocation_state.lookup_the_worker(worker_identifier).items_of_them {
-            x
+            x;
         }
         if let Some(x) = &self.allocation_state.lookup_the_worker(worker_identifier).first_one {
             x
         }
         while *self.allocation_state.lookup_the_worker(worker_identifier).is_connected_now() {
-            x
+            x;
         }
         if !self.allocation_state.lookup_the_worker(worker_identifier).is_connected_nowxx() {
             x

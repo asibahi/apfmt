@@ -11,7 +11,7 @@ fn f() {
             second_argument_value,
             third,
         ) {
-            x
+            x;
         }
     }
 }

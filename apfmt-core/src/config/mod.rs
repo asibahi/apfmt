@@ -56,10 +56,13 @@ pub struct Config {
     /// Maximal width of a simple argument for which a broken call is filled on lines (`a, b, c,` /
     /// `d, e,`) instead of one per line; 0 disables it
     pub short_array_element_width_threshold: u32,
-    /// `;` after a `return`, `break` or `continue` ending a broken block (`break;`), or none (`break`)
+    /// `;` after a `return`, `break` or `continue` ending a broken block (`break;`), or none
+    /// (`break`); since edition 2024 also after another expression ending a loop body
     pub trailing_semicolon: bool,
     /// `,` after a match arm whose body is a block (`A => {` / `...` / `},`); the Style Guide puts none
     pub match_block_trailing_comma: bool,
+    /// Sorts groups of `mod name;`
+    pub reorder_modules: bool,
     /// Formats the transcribers of `macro_rules!` that parse (rustfmt's `format_macro_bodies`)
     pub format_macro_bodies: bool,
     /// The gap after which the widest list items do not align their trailing comments; 0 disables it
@@ -97,6 +100,7 @@ impl Default for Config {
             short_array_element_width_threshold: 10,
             trailing_semicolon: true,
             match_block_trailing_comma: false,
+            reorder_modules: true,
             format_macro_bodies: true,
             trailing_comment_align_threshold: 40,
             overflow_line_penalty: 20,

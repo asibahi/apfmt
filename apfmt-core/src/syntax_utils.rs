@@ -25,6 +25,18 @@ fn is_rustfmt_skip(attr: &ast::Attr) -> bool {
         .is_some_and(|path| path.syntax().text() == "rustfmt::skip")
 }
 
+/// `#[macro_use]`, also in a `cfg_attr`, prevents sorting, since the order of the items matters then,
+/// and `#[rustfmt::skip]` keeps the item where it is
+pub(crate) fn is_sortable_item(item: &impl HasAttrs) -> bool {
+    let is_macro_use = |attr: ast::Attr| {
+        attr.syntax()
+            .descendants_with_tokens()
+            .filter_map(NodeOrToken::into_token)
+            .any(|token| token.text() == "macro_use")
+    };
+    !has_rustfmt_skip(item) && !item.attrs().any(is_macro_use)
+}
+
 /// `#[rustfmt::skip]` on it or on a node containing it: its source is not to be changed
 pub(crate) fn is_skipped(node: &SyntaxNode) -> bool {
     node.ancestors()
@@ -53,17 +65,60 @@ pub(crate) fn is_jump_expr(node: &SyntaxNode) -> bool {
     )
 }
 
-/// `return;`, `break;` or `continue;` ending a block, whose `;` follows `trailing_semicolon`
-pub(crate) fn trailing_jump_stmt(stmt_list: &ast::StmtList) -> Option<ast::ExprStmt> {
+/// `g();` ending a block
+pub(crate) fn trailing_expr_stmt(stmt_list: &ast::StmtList) -> Option<ast::ExprStmt> {
     if stmt_list.tail_expr().is_some() {
         return None;
     }
     match stmt_list.statements().last()? {
-        ast::Stmt::ExprStmt(stmt) if stmt.expr().is_some_and(|e| is_jump_expr(e.syntax())) => {
-            Some(stmt)
-        }
+        ast::Stmt::ExprStmt(stmt) => Some(stmt),
         _ => None,
     }
+}
+
+/// `return;`, `break;` or `continue;` ending a block, whose `;` follows `trailing_semicolon`
+pub(crate) fn trailing_jump_stmt(stmt_list: &ast::StmtList) -> Option<ast::ExprStmt> {
+    trailing_expr_stmt(stmt_list)
+        .filter(|stmt| stmt.expr().is_some_and(|e| is_jump_expr(e.syntax())))
+}
+
+fn is_loop_body(stmt_list: &ast::StmtList) -> bool {
+    let Some(block) = stmt_list.syntax().parent() else {
+        return false;
+    };
+    block.parent().is_some_and(|parent| {
+        matches!(
+            parent.kind(),
+            SyntaxKind::FOR_EXPR | SyntaxKind::WHILE_EXPR | SyntaxKind::LOOP_EXPR
+        )
+        // The condition of a `while` may be a block too
+        && parent.last_child().as_ref() == Some(&block)
+    })
+}
+
+/// `expr` ending `stmt_list` gets `;` (`trailing_semicolon`): at the end of a loop body, unless it
+/// ends with a block (Style Guide) or is a metavariable, which may stand for one. Before edition
+/// 2024, the `;` could change when its temporaries are dropped.
+pub(crate) fn takes_loop_semicolon(
+    stmt_list: &ast::StmtList,
+    expr: &ast::Expr,
+    edition: Edition,
+    placeholders: &Placeholders,
+) -> bool {
+    let is_placeholder = || {
+        let first = expr.syntax().first_token();
+        first == expr.syntax().last_token()
+            && first.is_some_and(|token| placeholders.contains_key(&token))
+    };
+    let is_kept = || {
+        ast::AnyHasAttrs::cast(expr.syntax().clone()).is_some_and(|expr| has_rustfmt_skip(&expr))
+    };
+    edition >= Edition::Edition2024
+        && is_loop_body(stmt_list)
+        && !expr.is_block_like()
+        && !is_brace_macro(expr)
+        && !is_placeholder()
+        && !is_kept()
 }
 
 /// A stray `;` in a block (`;;`), removed by `rewrite/empty_stmts.rs`

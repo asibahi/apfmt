@@ -24,7 +24,7 @@ fn f() {
         }
         // 5. while <chain>: ` {` overflows (101)
         while connection_state.worker_authentication(&core_ref2, value_xxxxxxxxxxxxx).await.is_ok() {
-            x
+            x;
         }
         // 6. if <method call>: ` {` overflows (101)
         if connection_state.is_authenticated_with(&core_ref2, socket_address, value_xxxxxxxxxxxxxx) {

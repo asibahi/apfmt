@@ -7,12 +7,12 @@ fn f() {
         }
         S => {
             while a {
-                b
+                b;
             }
         }
         T => {
             for x in xs {
-                y
+                y;
             }
         }
         U => {

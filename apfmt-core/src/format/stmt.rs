@@ -16,7 +16,7 @@ use crate::formatter::Edge::{Comma, Operator, Word};
 use crate::formatter::{Builder, Formatter, Frag, NextLine};
 use crate::layout::head::HeadLayouts;
 use crate::layout::list::Delimiters;
-use crate::syntax_utils::{is_jump_expr, trailing_jump_stmt};
+use crate::syntax_utils::{is_jump_expr, takes_loop_semicolon, trailing_jump_stmt};
 use ra_ap_syntax::ast::{BlockExpr, ExprStmt, HasAttrs, LetStmt, Stmt, StmtList};
 use ra_ap_syntax::{AstNode, SyntaxKind, SyntaxNode};
 
@@ -179,7 +179,8 @@ fn format_stmt(fmt: &Formatter, stmt: Stmt) -> Frag {
 }
 
 /// `tail` is the formatted tail expression, when shared. With `normalize_jump`, a final jump gets
-/// `;` with `trailing_semicolon` and loses it without (as rustfmt).
+/// `;` with `trailing_semicolon` and loses it without (as rustfmt). The last expression of a loop
+/// body gets `;` with it too (Style Guide: "Use a semicolon where an expression has void type").
 fn format_stmt_list(
     fmt: &Formatter,
     stmt_list: StmtList,
@@ -190,8 +191,12 @@ fn format_stmt_list(
     let trailing_semicolon = fmt.config().trailing_semicolon;
     let tail = stmt_list.tail_expr().map(|expr| {
         let node = expr.syntax().clone();
+        let loop_semicolon = trailing_semicolon
+            && takes_loop_semicolon(&stmt_list, &expr, fmt.config().edition, &fmt.placeholders());
         let tail = tail.unwrap_or_else(|| format_expr_at(fmt, expr, ExprPosition::Tail));
-        if normalize_jump {
+        if loop_semicolon {
+            push_semicolon(fmt, tail)
+        } else if normalize_jump {
             format_block_tail(fmt, &node, tail)
         } else {
             tail
@@ -218,8 +223,12 @@ pub(super) fn format_block_tail(fmt: &Formatter, node: &SyntaxNode, tail: Frag) 
     if !(fmt.config().trailing_semicolon && is_jump_expr(node)) {
         return tail;
     }
+    push_semicolon(fmt, tail)
+}
+
+fn push_semicolon(fmt: &Formatter, frag: Frag) -> Frag {
     let mut builder = Builder::new(fmt);
-    builder.push(tail);
+    builder.push(frag);
     builder.push_generated(SEMICOLON_DOC, Comma);
     builder.into_frag()
 }

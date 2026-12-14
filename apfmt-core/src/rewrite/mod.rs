@@ -1,21 +1,27 @@
 //! Rewrites of the source before it is formatted: changes of the code beyond its layout, e.g. sorting
-//! imports. The result is parsed again and formatted like any other source.
+//! imports and modules. The result is parsed again and formatted like any other source.
 
 mod empty_stmts;
 mod empty_where;
+mod groups;
 mod imports;
+mod modules;
 mod sort;
 
+use crate::config::Config;
 use ra_ap_syntax::{SourceFile, TextRange, TextSize};
 
 /// `None` if none of them changes it
-pub(crate) fn rewrite_source(file: &SourceFile, source: &str) -> Option<String> {
+pub(crate) fn rewrite_source(config: &Config, file: &SourceFile, source: &str) -> Option<String> {
     let mut edits = imports::import_edits(file, source);
-    // A stray `;` between imports is dropped by the edit of their group (`use a; ; use b;`)
-    let in_imports = |range: &TextRange| edits.iter().any(|(r, _)| r.contains_range(*range));
+    if config.reorder_modules {
+        edits.extend(modules::module_edits(file, source));
+    }
+    // A stray `;` between sorted items is dropped by the edit of their group (`use a; ; use b;`)
+    let in_group = |range: &TextRange| edits.iter().any(|(r, _)| r.contains_range(*range));
     let empty_stmts: Vec<_> = empty_stmts::empty_stmt_edits(file, source)
         .into_iter()
-        .filter(|(range, _)| !in_imports(range))
+        .filter(|(range, _)| !in_group(range))
         .collect();
     edits.extend(empty_stmts);
     edits.extend(empty_where::empty_where_edits(file, source));

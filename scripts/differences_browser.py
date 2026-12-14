@@ -1,6 +1,10 @@
 """Generate a self-contained HTML browser of the differences between apfmt and rustfmt.
 
-    python3 docs/differences_browser.py docs/rustfmt-differences.toml -o differences.html
+    python3 scripts/differences_browser.py docs/rustfmt-differences.toml -o differences.html
+
+Every sample has the output of one version of apfmt and of rustfmt in each style edition. How style
+edition 2027 compares with apfmt (`STATUSES`) is computed from these outputs, for each sample and for
+the whole item; the optional `changes_2027` of an item says in words what rustfmt changed.
 
 Highlights of an output come from comparing it with the output next to it. `highlight_lines` and
 `highlight_chunks` on an output replace them for that output: lines are 1-based, as in
@@ -10,7 +14,6 @@ Highlights of an output come from comparing it with the output next to it. `high
 import argparse
 import difflib
 import html
-import json
 import re
 import sys
 import tomllib
@@ -21,6 +24,32 @@ from pathlib import Path
 DEFAULT_MAX_WIDTH = 100
 DEFAULT_TAB_SPACES = 4
 LEVELS = ("high", "medium", "low")
+
+OLD_STYLE, NEW_STYLE = "2024", "2027"
+STATUSES = {
+    "differs": (
+        "Still differs in 2027",
+        "rustfmt formats this the same in style editions 2024 and 2027, and apfmt differs",
+    ),
+    "changed": (
+        "Changed in 2027, still differs",
+        "rustfmt 2027 formats this differently from 2024, and apfmt differs from both",
+    ),
+    "new": ("New in 2027", "apfmt agrees with rustfmt 2024 but not with 2027"),
+    "partly": (
+        "Partly aligned with 2027",
+        "apfmt agrees with rustfmt 2027 in some of the samples",
+    ),
+    "aligned": (
+        "Aligned with 2027",
+        "apfmt differs from rustfmt 2024 but agrees with 2027",
+    ),
+}
+VERDICTS = {
+    "wanted": "Wanted: apfmt keeps its output",
+    "neutral": "Neutral: neither output is clearly better",
+    "unwanted": "Unwanted: apfmt should change",
+}
 
 KEYWORDS = frozenset(
     [
@@ -447,14 +476,10 @@ def merged_config(sample, output):
     return {**sample.get("config", {}), **output.get("config", {})}
 
 
-def pane_title(version):
-    label = version.get("label", version["id"])
-    tool = version["tool"]
-    detail = label.removeprefix(tool).strip() if label.startswith(tool) else label
-    return (
-        f"<strong>{html.escape(tool)}</strong>"
-        f' <span class="ver">{html.escape(detail)}</span>'
-    )
+def version_name(version):
+    """The label, with the release in a tooltip"""
+    release = html.escape(version["release"])
+    return f'<strong title="{release}">{html.escape(version["label"])}</strong>'
 
 
 def render_pane(titles, output, sample, rows, mark_lines=True):
@@ -495,13 +520,6 @@ def render_pane(titles, output, sample, rows, mark_lines=True):
     )
 
 
-def not_run_pane(title):
-    return (
-        f'<section class="pane"><header><span>{title}</span>'
-        '<span class="badge">not run</span></header></section>'
-    )
-
-
 def all_shown_lines_changed(rows, output):
     first, last = output.get("display_lines", (1, len(rows)))
     shown = [ranges for index, ranges in rows if first <= index + 1 <= last]
@@ -512,33 +530,52 @@ def plain_rows(text):
     return [(k, None) for k in range(len(split_lines(text)))]
 
 
-def render_pair(sample, by_version, left, right, titles):
-    a, b = by_version.get(left), by_version.get(right)
-    if a is None or b is None:
-        panes = []
-        for version, output in ((left, a), (right, b)):
-            if output is None:
-                panes.append(not_run_pane(titles[version]))
-            else:
-                rows = plain_rows(output.get("output", ""))
-                panes.append(render_pane([titles[version]], output, sample, rows))
-        return "".join(panes), False
-    if a is b:
-        rows = plain_rows(a.get("output", ""))
-        return render_pane([titles[left], titles[right]], a, sample, rows), True
-    a_text, b_text = a.get("output", ""), b.get("output", "")
-    if a.get("status") == "error" or b.get("status") == "error":
-        rows_a, rows_b = plain_rows(a_text), plain_rows(b_text)
+def render_pair(sample, left, right, left_title, right_title):
+    """Two different outputs side by side, with their changes marked"""
+    left_text, right_text = left.get("output", ""), right.get("output", "")
+    if "error" in (left.get("status"), right.get("status")):
+        left_rows, right_rows = plain_rows(left_text), plain_rows(right_text)
     else:
-        rows_a, rows_b = compare(split_lines(a_text), split_lines(b_text))
+        left_rows, right_rows = compare(split_lines(left_text), split_lines(right_text))
     # A background on every line says nothing; the changed text is still marked.
     mark_lines = not (
-        all_shown_lines_changed(rows_a, a) or all_shown_lines_changed(rows_b, b)
+        all_shown_lines_changed(left_rows, left)
+        or all_shown_lines_changed(right_rows, right)
     )
+    return render_pane([left_title], left, sample, left_rows, mark_lines) + render_pane(
+        [right_title], right, sample, right_rows, mark_lines
+    )
+
+
+def outputs_by_version(sample):
+    return {v: o for o in sample["outputs"] for v in o["versions"]}
+
+
+def sample_status(sample, versions):
+    """The key of `STATUSES` for one sample, or None if all outputs are the same"""
+    outputs = outputs_by_version(sample)
+    apfmt = outputs[versions.apfmt["id"]]
+    old, new = (outputs[v["id"]] for v in (versions.old, versions.new))
+    if new is apfmt:
+        return None if old is apfmt else "aligned"
+    if old is apfmt:
+        return "new"
+    return "differs" if old is new else "changed"
+
+
+def item_status(item, versions):
+    """The common status of the samples; "partly" if only some of them are aligned"""
+    statuses = {sample_status(s, versions) for s in item["samples"]} - {None}
+    if len(statuses) == 1:
+        return statuses.pop()
+    return "partly" if "aligned" in statuses else "changed"
+
+
+def status_badge(status):
+    label, meaning = STATUSES[status]
     return (
-        render_pane([titles[left]], a, sample, rows_a, mark_lines)
-        + render_pane([titles[right]], b, sample, rows_b, mark_lines)
-    ), False
+        f'<span class="status {status}" title="{html.escape(meaning)}">{label}</span>'
+    )
 
 
 def anchor_link(anchor, what):
@@ -546,16 +583,40 @@ def anchor_link(anchor, what):
     return f'<a class="anchor" href="#{target}" title="Link to this {what}" aria-label="Link to this {what}">#</a>'
 
 
-def render_sample(item, position, sample, pairs, titles):
-    by_version = {v: o for o in sample["outputs"] for v in o["versions"]}
-    views = []
-    for k, (left, right) in enumerate(pairs):
-        body, same = render_pair(sample, by_version, left, right, titles)
-        hidden = " hidden" if k else ""
-        cls = "pair one" if same else "pair"
-        views.append(
-            f'<div class="{cls}" data-left="{left}" data-right="{right}"{hidden}>{body}</div>'
+def render_comparisons(sample, versions):
+    """apfmt next to every output of rustfmt that differs from it, one comparison for each"""
+    outputs = outputs_by_version(sample)
+    apfmt = outputs[versions.apfmt["id"]]
+
+    def title(output):
+        return " · ".join(
+            version_name(v) for v in versions.all if outputs[v["id"]] is output
         )
+
+    others = []
+    for version in versions.all:
+        output = outputs[version["id"]]
+        if output is not apfmt and output not in others:
+            others.append(output)
+    if not others:
+        rows = plain_rows(apfmt.get("output", ""))
+        pane = render_pane([title(apfmt)], apfmt, sample, rows)
+        return f'<div class="pair one">{pane}</div>'
+    parts = []
+    for output in others:
+        if len(others) > 1:
+            names = ", ".join(
+                v["label"] for v in versions.all if outputs[v["id"]] is output
+            )
+            parts.append(f'<h5 class="versus">Compared with {html.escape(names)}</h5>')
+        pair = render_pair(sample, apfmt, output, title(apfmt), title(output))
+        parts.append(f'<div class="pair">{pair}</div>')
+    return "".join(parts)
+
+
+def render_sample(item, position, sample, versions):
+    status = sample_status(sample, versions)
+    badge = status_badge(status) if status else ""
     chips = (
         [f"edition {html.escape(str(sample['edition']))}"]
         if "edition" in sample
@@ -586,12 +647,14 @@ def render_sample(item, position, sample, pairs, titles):
     anchor = f"{item['id']}-{position}"
     return (
         f'<article class="sample" id="{html.escape(anchor)}"><h4><span>{inline(sample["title"])}</span>'
-        f"{anchor_link(anchor, 'sample')}{meta}</h4>{note}{input_view}{''.join(views)}</article>"
+        f"{anchor_link(anchor, 'sample')}{badge}{meta}</h4>{note}{input_view}"
+        f"{render_comparisons(sample, versions)}</article>"
     )
 
 
-def render_item(item, pairs, titles, names):
+def render_item(item, versions, names):
     level = item.get("level", "low")
+    status = item_status(item, versions)
     tags = item.get("tags", [])
     search = " ".join(
         [
@@ -599,17 +662,24 @@ def render_item(item, pairs, titles, names):
             item["name"],
             item.get("summary", ""),
             item.get("description", ""),
+            item.get("changes_2027", ""),
             *tags,
         ]
+    )
+    verdict = item.get("verdict")
+    verdict_html = (
+        f'<span class="tag" title="{VERDICTS[verdict]}">{verdict}</span>'
+        if verdict
+        else ""
     )
     tag_html = "".join(f'<span class="tag">{html.escape(t)}</span>' for t in tags)
     parts = [
         (
-            f'<section class="item" id="{html.escape(item["id"])}" data-level="{level}"'
+            f'<section class="item" id="{html.escape(item["id"])}" data-level="{level}" data-status="{status}"'
             f' data-tags="{html.escape(" ".join(tags))}" data-search="{html.escape(search.lower())}">'
         ),
         f"<header><h3>{inline(item['name'])} {anchor_link(item['id'], 'topic')}</h3>",
-        f'<div class="meta"><span class="level {level}">{level}</span>{tag_html}</div>',
+        f'<div class="meta"><span class="level {level}">{level}</span>{status_badge(status)}{verdict_html}{tag_html}</div>',
     ]
     if item.get("summary"):
         parts.append(f'<p class="summary">{inline(item["summary"])}</p>')
@@ -618,11 +688,14 @@ def render_item(item, pairs, titles, names):
         parts.append(
             f'<div class="why"><strong>Why</strong> {inline(item["rationale"])}</div>'
         )
+    if item.get("changes_2027"):
+        parts.append(
+            '<div class="why"><strong>Style edition 2027</strong> '
+            f"{inline(' '.join(item['changes_2027'].split()))}</div>"
+        )
     parts.append(render_details(item, names))
     samples = item.get("samples", [])
-    parts += [
-        render_sample(item, k + 1, s, pairs, titles) for k, s in enumerate(samples)
-    ]
+    parts += [render_sample(item, k + 1, s, versions) for k, s in enumerate(samples)]
     parts.append("</section>")
     return "".join(parts)
 
@@ -665,32 +738,45 @@ def render_details(item, names):
     return f'<details class="more"><summary>Details</summary><div class="prose">{description}</div>{facts}</details>'
 
 
-def version_pairs(versions):
-    """Every comparison of the first tool with the second; the newest versions come first."""
-    tools = list(dict.fromkeys(v["tool"] for v in versions))
-    if len(tools) != 2:
-        sys.exit(f"error: expected versions of exactly two tools, got {tools}")
-    first = [v["id"] for v in versions if v["tool"] == tools[0]]
-    second = [v["id"] for v in versions if v["tool"] == tools[1]]
-    return [(a, b) for a in reversed(first) for b in reversed(second)], first, second
+class Versions:
+    """The compared versions: one of apfmt, and rustfmt in the old and in the new style edition"""
+
+    def __init__(self, versions):
+        self.all = versions
+        (self.apfmt,) = (v for v in versions if v["tool"] == "apfmt")
+        (self.old,) = (v for v in versions if v.get("style_edition") == OLD_STYLE)
+        (self.new,) = (v for v in versions if v.get("style_edition") == NEW_STYLE)
 
 
-def render_select(name, ids, labels):
-    if len(ids) < 2:
-        return f'<span class="version">{html.escape(labels[ids[0]])}</span>'
-    options = "".join(
-        f'<option value="{html.escape(v)}">{html.escape(labels[v])}</option>'
-        for v in reversed(ids)
-    )
-    return f'<select data-side="{name}" aria-label="{name} version">{options}</select>'
+def check_data(data):
+    """Exit with the problems that would give a wrong status, e.g. a version without an output"""
+    ids = sorted(v["id"] for v in data["versions"])
+    problems = []
+    for item in data["item"]:
+        if item.get("verdict", "wanted") not in VERDICTS:
+            problems.append(f"{item['id']}: unknown verdict {item['verdict']!r}")
+        for sample in item["samples"]:
+            where = f"{item['id']}, {sample['title']!r}"
+            if sorted(v for o in sample["outputs"] for v in o["versions"]) != ids:
+                problems.append(f"{where}: needs one output for each of {ids}")
+            texts = [(o.get("output"), o.get("status")) for o in sample["outputs"]]
+            if len(set(texts)) != len(texts):
+                problems.append(
+                    f"{where}: equal outputs must be one with more versions"
+                )
+    if problems:
+        sys.exit("error: " + "\nerror: ".join(problems))
+
+
+def nav_status(status):
+    return "" if status == "differs" else f"<br>{status_badge(status)}"
 
 
 def render_page(data, title):
-    versions = data["versions"]
+    check_data(data)
+    versions = Versions(data["versions"])
     items = data["item"]
-    labels = {v["id"]: v.get("label", v["id"]) for v in versions}
-    titles = {v["id"]: pane_title(v) for v in versions}
-    pairs, first, second = version_pairs(versions)
+    statuses = {item["id"]: item_status(item, versions) for item in items}
     names = {item["id"]: item["name"] for item in items}
     tags = sorted({t for item in items for t in item.get("tags", [])})
     nav, main = [], []
@@ -699,14 +785,15 @@ def render_page(data, title):
         if not group:
             continue
         links = "".join(
-            f'<li data-for="{html.escape(i["id"])}"><a href="#{html.escape(i["id"])}">{inline(i["name"])}</a></li>'
+            f'<li data-for="{html.escape(i["id"])}"><a href="#{html.escape(i["id"])}">{inline(i["name"])}'
+            f"{nav_status(statuses[i['id']])}</a></li>"
             for i in group
         )
         nav.append(
             f'<div class="navgroup" data-level="{level}"><h2>{level.capitalize()} '
             f"<small>{len(group)}</small></h2><ul>{links}</ul></div>"
         )
-        main += [render_item(i, pairs, titles, names) for i in group]
+        main += [render_item(i, versions, names) for i in group]
     level_chips = "".join(
         f'<button class="fchip level {lv}" data-filter-level="{lv}" aria-pressed="true">{lv}</button>'
         for lv in LEVELS
@@ -716,11 +803,16 @@ def render_page(data, title):
         for t in tags
     )
     samples = sum(len(i.get("samples", [])) for i in items)
-    versions_html = (
-        f'<div class="versions">{render_select("left", first, labels)}'
-        f' <span class="dim">vs</span> {render_select("right", second, labels)}</div>'
-        if len(pairs) > 1
-        else ""
+    used = list(statuses.values())
+    status_chips = "".join(
+        f'<button class="fchip" data-filter-status="{key}" aria-pressed="true" title="{html.escape(meaning)}">'
+        f"{label} ({used.count(key)})</button>"
+        for key, (label, meaning) in STATUSES.items()
+        if key in used
+    )
+    versions_html = "".join(
+        f'<li>{version_name(v)} <span class="ver">{html.escape(v["release"])}</span></li>'
+        for v in versions.all
     )
     return (
         PAGE.replace("@TITLE@", html.escape(title))
@@ -730,7 +822,7 @@ def render_page(data, title):
         .replace("@VERSIONS@", versions_html)
         .replace("@LEVELS@", level_chips)
         .replace("@TAGS@", tag_chips)
-        .replace("@PAIRS@", json.dumps(pairs).replace("</", "<\\/"))
+        .replace("@STATUSES@", status_chips)
         .replace("@NAV@", "".join(nav))
         .replace("@MAIN@", "".join(main))
     )
@@ -748,17 +840,21 @@ PAGE = """<!doctype html>
 <aside id="side">
   <h1>@TITLE@</h1>
   <p class="count" id="count" data-total="@COUNT@">@COUNT@</p>
-  @VERSIONS@
+  <ul class="versions">@VERSIONS@</ul>
   <input id="search" type="search" placeholder="Search ( / )" aria-label="Search differences">
   <div class="filters" role="group" aria-label="Importance">@LEVELS@</div>
-  <details class="tagbox"><summary>Tags</summary><div class="filters" role="group" aria-label="Tags">@TAGS@</div></details>
+  <details class="tagbox"><summary>More filters</summary>
+    <h2>Style edition 2027</h2>
+    <div class="filters" role="group" aria-label="Style edition 2027">@STATUSES@</div>
+    <h2>Tags</h2>
+    <div class="filters" role="group" aria-label="Tags">@TAGS@</div>
+  </details>
   <nav id="nav">@NAV@</nav>
 </aside>
 <div id="content">
   <main id="main">@MAIN@<p id="nothing" hidden>No differences match.</p></main>
 </div>
-<script>const PAIRS = @PAIRS@;
-@JS@</script>
+<script>@JS@</script>
 </body>
 </html>
 """
@@ -797,6 +893,8 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
   font-size: 12.5px; cursor: pointer; color: var(--dim); }
 .fchip[aria-pressed="true"] { background: var(--sunk); border-color: var(--dim); color: var(--text); font-weight: 600; }
 .tagbox summary { cursor: pointer; font-size: 13px; color: var(--dim); }
+.tagbox h2 { font-size: 12px; font-weight: 600; color: var(--dim); margin: 10px 0 0; }
+.tagbox .filters { margin: 4px 0 10px; }
 #nav h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); margin: 16px 0 0; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 #nav small { font-weight: 400; }
 #nav ul { list-style: none; margin: 0; padding: 0; }
@@ -804,10 +902,8 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 #nav li a { display: block; padding: 7px 8px; font-size: 13px; line-height: 1.35; color: var(--text); }
 #nav li a:hover { background: var(--sunk); text-decoration: none; }
 #nav li.active a { background: var(--sunk); box-shadow: inset 2px 0 0 var(--accent); }
-.version { font-weight: 600; }
 .ver { color: var(--dim); font-size: 11.5px; }
-.versions { margin-bottom: 12px; font-size: 13px; }
-.versions select { width: 100%; max-width: 280px; padding: 2px 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
+.versions { margin: 0 0 12px; padding: 0; list-style: none; font-size: 13px; }
 #main { padding: 16px 20px 40px; max-width: 1900px; }
 .item h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 650; }
 .meta { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; align-items: center; }
@@ -816,6 +912,10 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 .fchip.level { text-transform: capitalize; letter-spacing: 0; font-size: 12.5px; }
 .fchip.level[aria-pressed="false"] { color: var(--dim); }
 .tag, .chip { font-size: 12px; background: var(--sunk); color: var(--dim); border-radius: 10px; padding: 0 8px; }
+.status { font-size: 11.5px; font-weight: 600; border: 1px solid currentColor; border-radius: 10px; padding: 0 7px; color: var(--dim); }
+.status.aligned, .status.partly { color: var(--low); } .status.new { color: var(--high); } .status.changed { color: var(--medium); }
+#nav .status { font-size: 11px; font-weight: 400; }
+.versus { margin: 14px 0 4px; font-size: 13px; font-weight: 600; }
 .summary { margin: 4px 0 0; }
 .why { margin: 10px 0; padding: 6px 10px; background: var(--sunk); border-radius: 6px; font-size: 14px; }
 .more { margin: 8px 0; font-size: 14px; }
@@ -839,7 +939,6 @@ blockquote { margin: 4px 0; padding-left: 10px; border-left: 3px solid var(--lin
 .note { margin: 2px 0 6px; font-size: 13.5px; color: var(--dim); }
 .onote { margin: 0; padding: 4px 8px; font-size: 13px; color: var(--dim); background: var(--panel); border: 1px solid var(--line); border-width: 0 1px; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.pair[hidden] { display: none; }
 .pair.one { grid-template-columns: minmax(0, 1fr); }
 .pane { display: flex; flex-direction: column; min-width: 0; }
 .pane > header { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; padding: 3px 8px; font-size: 12.5px;
@@ -917,9 +1016,11 @@ JS = r"""
     const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
     const levels = new Set($$('[data-filter-level][aria-pressed="true"]').map((b) => b.dataset.filterLevel));
     const tags = $$('[data-filter-tag][aria-pressed="true"]').map((b) => b.dataset.filterTag);
+    const statuses = new Set($$('[data-filter-status][aria-pressed="true"]').map((b) => b.dataset.filterStatus));
     matching = items.filter((item) => {
       const itemTags = item.dataset.tags.split(' ');
       return levels.has(item.dataset.level)
+        && statuses.has(item.dataset.status)
         && tags.every((t) => itemTags.includes(t))
         && words.every((w) => item.dataset.search.includes(w));
     });
@@ -961,7 +1062,7 @@ JS = r"""
     // A link to something a filter hides shows everything again.
     if (!matching.includes(item)) {
       search.value = '';
-      $$('[data-filter-level]').forEach((b) => b.setAttribute('aria-pressed', 'true'));
+      $$('[data-filter-level], [data-filter-status]').forEach((b) => b.setAttribute('aria-pressed', 'true'));
       $$('[data-filter-tag]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
       applyFilters();
     }
@@ -970,20 +1071,6 @@ JS = r"""
     (target === item ? $('#content') : target).scrollIntoView();
   }
   window.addEventListener('hashchange', openHash);
-
-  const selects = $$('select[data-side]');
-  function selected(side, fallback) {
-    const select = selects.find((s) => s.dataset.side === side);
-    return select ? select.value : fallback;
-  }
-  function applyVersions() {
-    const left = selected('left', PAIRS[0][0]);
-    const right = selected('right', PAIRS[0][1]);
-    for (const pair of $$('.pair')) {
-      pair.hidden = pair.dataset.left !== left || pair.dataset.right !== right;
-    }
-  }
-  selects.forEach((s) => s.addEventListener('change', applyVersions));
 
   // Panes of a comparison scroll together, so the same columns stay in view.
   let syncing = false;

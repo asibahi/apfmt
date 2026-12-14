@@ -85,7 +85,7 @@ fn prepare_source_code<'a>(
     code: &'a str,
 ) -> Result<(SourceFile, SourceFile, Cow<'a, str>)> {
     let file = parse_source_code(config, code)?;
-    let (prepared, text) = match rewrite_source(&file, code) {
+    let (prepared, text) = match rewrite_source(config, &file, code) {
         Some(rewritten) => {
             let prepared = parse_source_code(config, &rewritten).map_err(|error| {
                 Error::GenericError(format!("Rewriting the source broke the code: {error:?}"))

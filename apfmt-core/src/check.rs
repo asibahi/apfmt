@@ -1,8 +1,8 @@
 use crate::comments::{is_code_kind, is_comment_kind};
 use crate::syntax_utils::{
     MacroArgs, MacroRule, Placeholders, Reparsed, is_brace_macro, is_empty_where_clause,
-    is_stray_semicolon, line_column, macro_rules_rules, parse_macro_args, parse_transcriber,
-    trailing_jump_stmt,
+    is_sortable_item, is_stray_semicolon, line_column, macro_rules_rules, parse_macro_args,
+    parse_transcriber, takes_loop_semicolon, trailing_expr_stmt, trailing_jump_stmt,
 };
 use ra_ap_syntax::ast::{self, HasAttrs, HasVisibility, Use, UseTree};
 use ra_ap_syntax::{
@@ -15,7 +15,8 @@ enum Step {
     Enter(SyntaxKind),
     Leave(SyntaxKind),
     Token(SyntaxKind, String),
-    Use(String),
+    /// An item that sorting may move, `use` or `mod name;`, as canonical text
+    Sortable(SyntaxKind, String),
 }
 
 pub(crate) fn check_result(
@@ -104,7 +105,7 @@ fn steps(file: &SourceFile, edition: Edition) -> Vec<(Step, TextSize)> {
         &placeholders,
         &mut out,
     );
-    sort_use_runs(&mut out);
+    sort_item_runs(&mut out);
     out
 }
 
@@ -146,8 +147,12 @@ fn push_steps(
                 transparent.push(node.first_child().unwrap());
                 transparent.push(node);
             }
-            // `break;` is compared as the tail expression `break`, its `;` dropped
-            WalkEvent::Enter(NodeOrToken::Node(node)) if is_trailing_jump_stmt(&node) => {
+            // `break;` is compared as the tail expression `break`, its `;` dropped, and so is `g();`
+            // ending a loop body
+            WalkEvent::Enter(NodeOrToken::Node(node))
+                if is_trailing_jump_stmt(&node)
+                    || is_loop_tail_stmt(&node, edition, placeholders) =>
+            {
                 transparent.push(node);
             }
             WalkEvent::Enter(NodeOrToken::Node(node)) if is_empty_where_clause(&node) => {
@@ -162,12 +167,20 @@ fn push_steps(
             WalkEvent::Enter(NodeOrToken::Node(node)) if node.kind() == SyntaxKind::USE => {
                 let canonical = canonical_use(&Use::cast(node.clone()).unwrap());
                 out.push((
-                    Step::Use(canonical),
+                    Step::Sortable(SyntaxKind::USE, canonical),
                     source_offset(node.text_range().start()),
                 ));
                 walk.skip_subtree();
             }
-            WalkEvent::Leave(NodeOrToken::Node(node)) if node.kind() == SyntaxKind::USE => {}
+            WalkEvent::Enter(NodeOrToken::Node(node)) if is_sortable_module(&node) => {
+                out.push((
+                    Step::Sortable(SyntaxKind::MODULE, code_text(&node)),
+                    source_offset(node.text_range().start()),
+                ));
+                walk.skip_subtree();
+            }
+            WalkEvent::Leave(NodeOrToken::Node(node))
+                if node.kind() == SyntaxKind::USE || is_sortable_module(&node) => {}
             WalkEvent::Enter(NodeOrToken::Node(node)) => out.push((
                 Step::Enter(node.kind()),
                 source_offset(node.text_range().start()),
@@ -298,20 +311,26 @@ impl MacroRulesSteps<'_> {
     }
 }
 
-/// Each run of `use` items is compared sorted without empty ones, since they may be reordered or
-/// removed
-fn sort_use_runs(steps: &mut Vec<(Step, TextSize)>) {
-    steps.retain(|(step, _)| !matches!(step, Step::Use(text) if text.is_empty()));
-    let is_use = |step: &(Step, TextSize)| matches!(step.0, Step::Use(_));
-    let mut start = 0;
-    while start < steps.len() {
-        let len = steps[start..].iter().take_while(|s| is_use(s)).count();
-        steps[start..start + len].sort_by(|(a, _), (b, _)| match (a, b) {
-            (Step::Use(a), Step::Use(b)) => a.cmp(b),
-            _ => unreachable!(),
-        });
-        start += len.max(1);
+/// Each run of `use` items, and of `mod name;`, is compared sorted without empty ones, since they
+/// may be reordered or removed
+fn sort_item_runs(steps: &mut Vec<(Step, TextSize)>) {
+    fn sortable(step: &Step) -> Option<(SyntaxKind, &str)> {
+        match step {
+            Step::Sortable(kind, text) => Some((*kind, text)),
+            _ => None,
+        }
     }
+    let kind = |step: &Step| sortable(step).map(|(kind, _)| kind);
+    steps.retain(|(step, _)| !matches!(step, Step::Sortable(_, text) if text.is_empty()));
+    for run in steps.chunk_by_mut(|(a, _), (b, _)| kind(a).is_some() && kind(a) == kind(b)) {
+        run.sort_by(|(a, _), (b, _)| sortable(a).cmp(&sortable(b)));
+    }
+}
+
+/// `mod name;` without `#[macro_use]`, whose position matters
+fn is_sortable_module(node: &SyntaxNode) -> bool {
+    ast::Module::cast(node.clone())
+        .is_some_and(|module| module.item_list().is_none() && is_sortable_item(&module))
 }
 
 /// Only the compared tokens: `#[cfg(any(a, b,))]` is `#[cfg(any(a,b))]`
@@ -375,6 +394,17 @@ fn is_trailing_jump_stmt(node: &SyntaxNode) -> bool {
         .and_then(ast::StmtList::cast)
         .and_then(|list| trailing_jump_stmt(&list))
         .is_some_and(|stmt| stmt.syntax() == node)
+}
+
+/// `g();` ending a loop body, whose `;` the formatter may have added
+fn is_loop_tail_stmt(node: &SyntaxNode, edition: Edition, placeholders: &Placeholders) -> bool {
+    (node.parent().and_then(ast::StmtList::cast)).is_some_and(|list| {
+        trailing_expr_stmt(&list).is_some_and(|stmt| {
+            stmt.syntax() == node
+                && (stmt.expr())
+                    .is_some_and(|e| takes_loop_semicolon(&list, &e, edition, placeholders))
+        })
+    })
 }
 
 /// Not trivia, nor a token the formatter adds or removes (a trailing comma, a leading `|`, a stray
@@ -506,6 +536,34 @@ mod tests {
     }
 
     #[test]
+    fn loop_tail_semicolon_may_change() {
+        let input = "fn f() { for x in y { g(x) } }";
+        let output = "fn f() {\n    for x in y {\n        g(x);\n    }\n}";
+        assert_eq!(check_result_test(input, output), Ok(()));
+        let blocks = ["unsafe { g() }", "if a { g() }", "m! { a }"];
+        for tail in blocks {
+            let input = format!("fn f() {{ loop {{ {tail} }} }}");
+            let output = format!("fn f() {{ loop {{ {tail}; }} }}");
+            assert!(check_result_test(&input, &output).is_err(), "{tail}");
+        }
+        // The condition of `while` is not a loop body
+        let input = "fn f() { while { g() } {} }";
+        assert!(check_result_test(input, "fn f() { while { g(); } {} }").is_err());
+    }
+
+    #[test]
+    fn sorted_modules_pass() {
+        let input = "mod b;\n#[cfg(x)]\npub mod a;";
+        assert_eq!(
+            check_result_test(input, "#[cfg(x)]\npub mod a;\nmod b;"),
+            Ok(())
+        );
+        assert!(check_result_test(input, "pub mod a;\n#[cfg(x)]\nmod b;").is_err());
+        let input = "#[macro_use]\nmod b;\nmod a;";
+        assert!(check_result_test(input, "mod a;\n#[macro_use]\nmod b;").is_err());
+    }
+
+    #[test]
     fn removed_braces_of_trailing_jump_pass() {
         let input = "fn f() { match x { A => { return g() } } }";
         let output =
@@ -631,9 +689,9 @@ mod tests {
     #[test]
     fn changed_import_fails() {
         let error = check_result_test("use a::{b, c};", "use a::{b, d};").unwrap_err();
-        assert!(error.contains("Use"), "{error}");
+        assert!(error.contains("USE"), "{error}");
         let error = check_result_test("use a::{self};", "use a;").unwrap_err();
-        assert!(error.contains("Use"), "{error}");
+        assert!(error.contains("USE"), "{error}");
     }
 
     #[test]
@@ -648,7 +706,7 @@ mod tests {
     fn imports_moved_across_items_fail() {
         let error = check_result_test("use a;\nfn f() {}\nuse b;", "use a;\nuse b;\nfn f() {}")
             .unwrap_err();
-        assert!(error.contains("Use"), "{error}");
+        assert!(error.contains("USE"), "{error}");
     }
 
     #[test]

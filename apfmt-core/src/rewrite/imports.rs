@@ -2,35 +2,29 @@
 //! name of a list import moves together with its comments, so the formatter places them as in any other
 //! source.
 
+use super::groups::{group_range, item_containers, item_groups, item_range, item_start, semicolon};
 use super::line_if_alone;
-use super::sort::version_cmp;
+use super::sort::VersionName;
 use crate::comments::{
-    TriviaStop, comments_ending_line_end, count_newlines, has_comments, is_code_kind,
-    is_comment_kind, is_line_comment, post_comments_end, tokens_between, trivia_end,
+    TriviaStop, comments_ending_line_end, has_comments, is_comment_kind, is_line_comment,
+    post_comments_end, trivia_end,
 };
 use crate::layout::list::list_items_cast;
-use crate::syntax_utils::{has_attrs, has_rustfmt_skip, is_skipped};
-use ra_ap_syntax::ast::{HasAttrs, HasName, Path, Use, UseTree, UseTreeList};
-use ra_ap_syntax::{AstNode, SourceFile, SyntaxKind, SyntaxNode, SyntaxToken, TextRange, TextSize};
-use std::cmp::Ordering;
+use crate::syntax_utils::{has_attrs, has_rustfmt_skip};
+use ra_ap_syntax::ast::{HasName, Path, Use, UseTree, UseTreeList};
+use ra_ap_syntax::{AstNode, SourceFile, SyntaxKind, TextRange, TextSize};
 
 /// One edit per group of imports that changes
 pub(super) fn import_edits(file: &SourceFile, source: &str) -> Vec<(TextRange, String)> {
     let mut edits = Vec::new();
-    for node in file.syntax().descendants() {
-        if matches!(
-            node.kind(),
-            SyntaxKind::SOURCE_FILE | SyntaxKind::STMT_LIST | SyntaxKind::ITEM_LIST
-        ) && !is_skipped(&node)
-        {
-            for group in use_groups(&node) {
-                if group.iter().any(has_rustfmt_skip) {
-                    continue;
-                }
-                let (range, text) = group_text(source, &group);
-                if source[range] != text {
-                    edits.push((range, text));
-                }
+    for container in item_containers(file) {
+        for group in item_groups(&container, Use::cast) {
+            if group.iter().any(has_rustfmt_skip) {
+                continue;
+            }
+            let (range, text) = group_text(source, &group);
+            if source[range] != text {
+                edits.push((range, text));
             }
         }
     }
@@ -65,28 +59,6 @@ fn unwrapped_item(list: &UseTreeList) -> Option<UseTree> {
     match (trees.next(), trees.next()) {
         (Some(tree), None) if !is_self(&tree) => Some(tree),
         _ => None,
-    }
-}
-
-/// Without the raw prefix: `r#type` sorts as `type`
-#[derive(PartialEq, Eq)]
-struct VersionName(String);
-
-impl VersionName {
-    fn new(text: &str) -> Self {
-        VersionName(text.trim_start_matches("r#").to_string())
-    }
-}
-
-impl Ord for VersionName {
-    fn cmp(&self, other: &Self) -> Ordering {
-        version_cmp(&self.0, &other.0)
-    }
-}
-
-impl PartialOrd for VersionName {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
     }
 }
 
@@ -262,93 +234,6 @@ fn push_after(out: &mut String, text: &str, line_comment: bool) {
     out.push_str(text);
 }
 
-fn sortable_use(node: &SyntaxNode) -> Option<Use> {
-    Use::cast(node.clone()).filter(is_sortable)
-}
-
-/// `#[macro_use]` prevents sorting, as in rustfmt, and `#[rustfmt::skip]` keeps the item as it is;
-/// other attributes and doc comments move with their item
-fn is_sortable(item: &Use) -> bool {
-    !has_rustfmt_skip(item)
-        && !item
-            .attrs()
-            .any(|attr| attr.simple_name().is_some_and(|name| name == "macro_use"))
-}
-
-fn is_in_doc_comment(token: &SyntaxToken) -> bool {
-    token
-        .parent()
-        .is_some_and(|node| node.kind() == SyntaxKind::DOC_COMMENT)
-}
-
-/// Its first doc comment, attribute or code token; plain comments in front of them stay
-fn item_start(item: &Use) -> SyntaxToken {
-    std::iter::successors(item.syntax().first_token(), |t| t.next_token())
-        .find(|t| is_code_kind(t.kind()) || is_in_doc_comment(t))
-        .unwrap()
-}
-
-/// On the next line, or on the same line without comments; a blank or comment line starts a new
-/// group (as in rustfmt)
-fn is_same_group(prev: &Use, next: &Use) -> bool {
-    let start = item_start(next);
-    let mut newlines = 0;
-    let mut comments = false;
-    for t in std::iter::successors(semicolon(prev).next_token(), |t| t.next_token())
-        .take_while(|t| *t != start)
-    {
-        if is_comment_kind(t.kind()) {
-            comments = true;
-            if newlines > 0 {
-                return false;
-            }
-        }
-        newlines += count_newlines(&t);
-    }
-    newlines == 1 || (newlines == 0 && !comments)
-}
-
-fn use_groups(node: &SyntaxNode) -> Vec<Vec<Use>> {
-    let mut groups: Vec<Vec<Use>> = Vec::new();
-    let mut children = node.children().peekable();
-    while let Some(child) = children.next() {
-        let Some(item) = Use::cast(child) else {
-            continue;
-        };
-        let sortable = is_sortable(&item);
-        let mut group = vec![item];
-        while sortable
-            && let Some(next) = children.peek().and_then(sortable_use)
-            && is_same_group(group.last().unwrap(), &next)
-        {
-            group.push(next);
-            children.next();
-        }
-        groups.push(group);
-    }
-    groups
-}
-
-/// From its first doc comment, attribute or code token to the comments ending the line of its `;`,
-/// which move with it; a doc comment there belongs to the next item
-fn use_range(item: &Use) -> TextRange {
-    let semicolon = semicolon(item);
-    let line_end = comments_ending_line_end(&semicolon);
-    let end = tokens_between(&semicolon, &line_end)
-        .take_while(|t| !is_in_doc_comment(t))
-        .filter(|t| *t == semicolon || is_comment_kind(t.kind()))
-        .last()
-        .unwrap();
-    TextRange::new(
-        item_start(item).text_range().start(),
-        end.text_range().end(),
-    )
-}
-
-fn semicolon(item: &Use) -> SyntaxToken {
-    item.syntax().last_token().unwrap()
-}
-
 /// `use a::{};` is removed, unless it has attributes or comments in it or after it on its line
 fn is_removed(item: &Use) -> bool {
     let semicolon = semicolon(item);
@@ -365,10 +250,7 @@ fn is_removed(item: &Use) -> bool {
 /// The range and sorted text of the group; if all items are removed and the group is alone on its
 /// line, the line goes too
 fn group_text(source: &str, group: &[Use]) -> (TextRange, String) {
-    let mut range = TextRange::new(
-        use_range(&group[0]).start(),
-        use_range(group.last().unwrap()).end(),
-    );
+    let mut range = group_range(group);
     let mut items: Vec<Normalized> = group
         .iter()
         .filter(|item| !is_removed(item))
@@ -377,7 +259,7 @@ fn group_text(source: &str, group: &[Use]) -> (TextRange, String) {
             let normalized = normalize(source, &tree);
             let text = splice(
                 source,
-                use_range(item),
+                item_range(item),
                 tree.syntax().text_range(),
                 &normalized.text,
             );
@@ -394,13 +276,14 @@ fn group_text(source: &str, group: &[Use]) -> (TextRange, String) {
 
 #[cfg(test)]
 mod tests {
+    use crate::config::Config;
     use crate::rewrite::rewrite_source;
     use ra_ap_syntax::{Edition, SourceFile};
 
     fn rewrite(source: &str) -> Option<String> {
         let file = SourceFile::parse(source, Edition::CURRENT);
         assert!(file.errors().is_empty());
-        rewrite_source(&file.tree(), source)
+        rewrite_source(&Config::default(), &file.tree(), source)
     }
 
     #[test]

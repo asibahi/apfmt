@@ -44,6 +44,7 @@ struct TomlConfig {
     trailing_semicolon: Option<bool>,
     match_block_trailing_comma: Option<bool>,
     newline_style: Option<NewlineStyleSetting>,
+    reorder_modules: Option<bool>,
     format_macro_bodies: Option<bool>,
     edition: Option<EditionSetting>,
     disable_all_formatting: Option<bool>,
@@ -116,6 +117,7 @@ impl TomlConfig {
             self.match_block_trailing_comma,
         );
         set_value(&mut config.newline_style, self.newline_style.map(|s| s.0));
+        set_value(&mut config.reorder_modules, self.reorder_modules);
         set_value(&mut config.format_macro_bodies, self.format_macro_bodies);
         set_value(
             &mut config.trailing_comment_align_threshold,
@@ -375,7 +377,8 @@ mod tests {
     fn simple_options() {
         let config = apply(
             "tab_spaces = 2\nblank_lines_upper_bound = 3\nshort_array_element_width_threshold = 0\n\
-             edition = \"2018\"\ndisable_all_formatting = true\ntrailing_semicolon = false\n",
+             edition = \"2018\"\ndisable_all_formatting = true\ntrailing_semicolon = false\n\
+             reorder_modules = false\n",
         );
         assert_eq!(config.tab_spaces, 2);
         assert_eq!(config.blank_lines_upper_bound, 3);
@@ -383,6 +386,7 @@ mod tests {
         assert_eq!(config.edition, Edition::Edition2018);
         assert!(config.disable_all_formatting);
         assert!(!config.trailing_semicolon);
+        assert!(!config.reorder_modules);
     }
 
     #[test]

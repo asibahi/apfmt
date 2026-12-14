@@ -2,6 +2,28 @@
 
 use std::cmp::Ordering;
 
+/// A name compared by `version_cmp`, without the raw prefix: `r#type` sorts as `type`
+#[derive(PartialEq, Eq)]
+pub(super) struct VersionName(String);
+
+impl VersionName {
+    pub fn new(text: &str) -> Self {
+        VersionName(text.trim_start_matches("r#").to_string())
+    }
+}
+
+impl Ord for VersionName {
+    fn cmp(&self, other: &Self) -> Ordering {
+        version_cmp(&self.0, &other.0)
+    }
+}
+
+impl PartialOrd for VersionName {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
 /// A maximal run of ASCII digits, a `_`, or a run of other characters
 enum Chunk<'a> {
     Underscore,
@@ -35,7 +57,7 @@ fn compare_text(a: &str, b: &str) -> Ordering {
 }
 
 /// `x8` < `x16`, `_` first, uppercase before lowercase; on a tie, more leading zeros first
-pub(crate) fn version_cmp(a: &str, b: &str) -> Ordering {
+fn version_cmp(a: &str, b: &str) -> Ordering {
     let mut leading_zeros = Ordering::Equal;
     let mut a_chunks = chunks(a);
     let mut b_chunks = chunks(b);

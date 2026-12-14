@@ -1,13 +1,28 @@
-# Array order is the version order; the last one of each tool is the default view.
+# Each output names the versions that print it, so equal outputs are one entry with more versions.
+# `scripts/differences_browser.py` computes from them whether apfmt agrees with style edition 2027.
+# Optional keys of an item: `changes_2027` says what rustfmt changed there in style edition 2027,
+# `verdict` (wanted, neutral or unwanted) whether apfmt should keep its own output.
 [[versions]]
-id = "apfmt-c9342b5"
+id = "apfmt"
 tool = "apfmt"
-label = "apfmt c9342b5"
+label = "apfmt"
+release = "0.1.0 (after 5449739)"
 
 [[versions]]
-id = "rustfmt-1.10.0"
+id = "rustfmt-2024"
 tool = "rustfmt"
-label = "rustfmt 1.10.0-stable (58cf8f9c35 2026-10-13)"
+label = "rustfmt 2024"
+release = "1.11.0-stable (0ef1bc3860 2026-11-09)"
+style_edition = "2024"
+
+# Style edition 2027 is unstable: `--unstable-features --style-edition 2027`. The parser has no
+# edition 2027, so the samples are parsed with their `edition`.
+[[versions]]
+id = "rustfmt-2027"
+tool = "rustfmt"
+label = "rustfmt 2027"
+release = "1.12.0-nightly (a27f10be26 2026-12-13)"
+style_edition = "2027"
 
 [[item]]
 id = 'comments-never-dropped'
@@ -33,13 +48,13 @@ fn before_arrow() /* a */ -> u32 {}
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn before_arrow() /* a */ -> u32 {}
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn before_arrow() -> u32 {}
 '''
@@ -54,13 +69,13 @@ fn after_arrow() -> /* b */ u32 {}
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn after_arrow() -> /* b */ u32 {}
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn after_arrow() -> u32 {}
 '''
@@ -75,13 +90,13 @@ fn /* a */ f /* b */() /* c */ {}
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn /* a */ f /* b */() /* c */ {}
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() /* c */ {}
 '''
@@ -99,7 +114,7 @@ fn f() // c
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() // c
     -> u32 {
@@ -108,7 +123,7 @@ fn f() // c
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() -> u32 {
     1
@@ -128,7 +143,7 @@ type T = &(
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 type T = &(
     // c
@@ -137,7 +152,7 @@ type T = &(
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 type T = &(dyn A);
 '''
@@ -152,13 +167,13 @@ fn h<G: (/* c */ Clone)>() {}
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn h<G: (/* c */ Clone)>() {}
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn h<G: (Clone)>() {}
 '''
@@ -176,7 +191,7 @@ use a::{ /* only */ };
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 use /* c */ a::b;
 use a /* x */::c;
@@ -185,7 +200,7 @@ use a::{/* only */};
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 use a::b;
 use a::c;
@@ -202,13 +217,13 @@ use a::{b} /* after */;
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 use a::b; /* after */
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 use a::b;
 '''
@@ -242,7 +257,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let a = arg!(-f --foo);
@@ -251,7 +266,7 @@ fn main() {
 display_lines = [2, 2]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let a = arg!(-f - -foo);
@@ -270,7 +285,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     m!(& &x);
@@ -279,7 +294,7 @@ fn main() {
 display_lines = [2, 2]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     m!(&&x);
@@ -298,7 +313,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     m!(a  ..  .. b);
@@ -307,7 +322,7 @@ fn main() {
 display_lines = [2, 2]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     m!(a.. ..b);
@@ -326,7 +341,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     m!(Vec< <T as Trait>::Assoc>::new());
@@ -335,7 +350,7 @@ fn main() {
 display_lines = [2, 2]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     m!(Vec<<T as Trait>::Assoc>::new());
@@ -372,7 +387,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     m! {
@@ -385,7 +400,7 @@ fn main() {
 display_lines = [2, 6]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     m! {
@@ -426,7 +441,7 @@ async fn call_root() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 async fn call_root() {
     let response = command_job_output(
@@ -444,7 +459,7 @@ async fn call_root() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 async fn call_root() {
     let response = command_job_output(
@@ -477,7 +492,7 @@ fn element_after_closing() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn element_after_closing() {
     match LayoutApplier::new(
@@ -494,7 +509,7 @@ fn element_after_closing() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn element_after_closing() {
     match LayoutApplier::new(
@@ -539,7 +554,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     {
@@ -582,7 +597,7 @@ fn main() {
 display_lines = [8, 30]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     {
@@ -641,7 +656,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5', 'rustfmt-1.10.0']
+versions = ['apfmt', 'rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     foo(
@@ -683,7 +698,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     assert_eq!(
@@ -698,7 +713,7 @@ fn main() {
 display_lines = [2, 8]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     assert_eq!(
@@ -725,7 +740,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     assert_eq!(req_ver, RequestedVersion::Latest(ReleaseChannel::Canary));
@@ -734,7 +749,7 @@ fn main() {
 display_lines = [2, 2]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     assert_eq!(req_ver, RequestedVersion::Latest(ReleaseChannel::Canary,));
@@ -775,7 +790,7 @@ fn f() {}
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 #[cfg(all(
     target_os = "linux",
@@ -785,7 +800,7 @@ fn f() {}
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 #[cfg(all(
     target_os = "linux",
@@ -804,7 +819,7 @@ struct A;
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 #[cfg_attr(
     feature = "__sqlite-shared",
@@ -814,7 +829,7 @@ struct A;
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 #[cfg_attr(feature = "__sqlite-shared", diesel(sql_type = crate::sql_types::TimestamptzSqlite))]
 struct A;
@@ -830,14 +845,14 @@ fn f() {}
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 #[cfg(all(a, b))]
 fn f() {}
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 #[cfg(all(a, b,))]
 fn f() {}
@@ -870,7 +885,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     outer(
@@ -881,7 +896,7 @@ fn main() {
 display_lines = [2, 4]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     outer(inner(
@@ -906,7 +921,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     let x = Foo {
@@ -918,7 +933,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     let x = Foo {
@@ -944,7 +959,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     {
@@ -960,7 +975,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     {
@@ -1007,7 +1022,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let x = match y {
@@ -1023,7 +1038,7 @@ fn main() {
 display_lines = [2, 9]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 status = "gave_up"
 output = '''
 fn main() {
@@ -1051,7 +1066,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let w = xs
@@ -1067,7 +1082,7 @@ fn main() {
 display_lines = [2, 9]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 status = "gave_up"
 output = '''
 fn main() {
@@ -1106,7 +1121,7 @@ macro_rules! c {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 macro_rules! c {
     ($v:vis $n:ident) => {
@@ -1116,7 +1131,7 @@ macro_rules! c {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 status = "gave_up"
 output = '''
 macro_rules! c {
@@ -1133,7 +1148,7 @@ macro_rules! b { ($($x:expr),* $(,)?) => { vec![$($x),*] } }
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 macro_rules! b {
     ($($x:expr),* $(,)?) => {
@@ -1143,10 +1158,116 @@ macro_rules! b {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 status = "gave_up"
 output = '''
 macro_rules! b { ($($x:expr),* $(,)?) => { vec![$($x),*] } }
+'''
+
+[[item]]
+id = 'loop-tail-semicolon'
+name = 'The last expression of a loop body gets `;`'
+summary = 'apfmt and rustfmt 2027 add `;` to an expression that ends a loop body; rustfmt 2024 keeps it as written.'
+description = '''
+The body of a loop has the type `()`, so `;` after its last expression changes nothing. Both formatters add it to a final `return`, `break` or `continue`. apfmt and rustfmt 2027 also add it to other expressions, such as calls, macro calls and assignments, if `trailing_semicolon` is on and the parser edition is 2024: before that edition, `;` could change when temporaries are dropped. Expressions ending a function body or a branch of an `if` are not changed.
+
+apfmt adds none after an expression that is just a metavariable of `macro_rules!`, because it may stand for a block or a statement.
+
+In ~/sources and ~/sources2 this makes about 560 differences from rustfmt 2024 in 374 files when every file is parsed as edition 2024. About 40 % of these are in packages of older editions, where neither formatter adds it.
+'''
+changes_2027 = '''
+rustfmt 2027 adds the `;` as apfmt does, also after a metavariable in `macro_rules!`.
+'''
+rationale = 'The Style Guide asks for the `;`.'
+level = "high"
+tags = ['loop', 'block']
+verdict = 'wanted'
+related = ['loop-tail-unsafe-semicolon']
+
+[item.style_guide]
+url = "https://doc.rust-lang.org/style-guide/statements.html"
+quote = 'Use a semicolon where an expression has void type, even if it could be propagated.'
+conforms = "apfmt"
+
+[[item.references]]
+title = 'rustfmt#6711'
+url = 'https://github.com/rust-lang/rustfmt/pull/6711'
+
+[[item.samples]]
+title = 'Calls and macro calls'
+edition = "2024"
+input = '''
+fn f(xs: &[u32]) {
+    for x in xs {
+        println!("{x}")
+    }
+    while ready() {
+        step()
+    }
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt', 'rustfmt-2027']
+output = '''
+fn f(xs: &[u32]) {
+    for x in xs {
+        println!("{x}");
+    }
+    while ready() {
+        step();
+    }
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024']
+output = '''
+fn f(xs: &[u32]) {
+    for x in xs {
+        println!("{x}")
+    }
+    while ready() {
+        step()
+    }
+}
+'''
+
+[[item.samples]]
+title = 'A metavariable'
+edition = "2024"
+input = '''
+macro_rules! each {
+    ($xs:expr, $body:block) => {
+        for x in $xs { $body }
+    };
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt', 'rustfmt-2024']
+output = '''
+macro_rules! each {
+    ($xs:expr, $body:block) => {
+        for x in $xs {
+            $body
+        }
+    };
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2027']
+output = '''
+macro_rules! each {
+    ($xs:expr, $body:block) => {
+        for x in $xs {
+            $body;
+        }
+    };
+}
 '''
 
 [[item]]
@@ -1177,7 +1298,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     let config = SplitConfig {
@@ -1189,7 +1310,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     let config = SplitConfig {
@@ -1236,7 +1357,7 @@ enum E {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 enum E {
     A = 1,  // a
@@ -1247,7 +1368,7 @@ enum E {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 enum E {
     A = 1,                                                // a
@@ -1271,7 +1392,7 @@ fn g() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn g() {
     let x = [
@@ -1282,7 +1403,7 @@ fn g() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn g() {
     let x = [
@@ -1305,7 +1426,7 @@ const A: [u8; 7] = [
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 const A: [u8; 7] = [
     0, 0, 0,    // len
@@ -1315,7 +1436,7 @@ const A: [u8; 7] = [
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 const A: [u8; 7] = [
     0, 0, 0, // len
@@ -1337,7 +1458,7 @@ struct S {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 struct S {
     /// doc
@@ -1347,7 +1468,7 @@ struct S {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 struct S {
     /// doc
@@ -1381,7 +1502,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     if x {} else {}
@@ -1390,7 +1511,7 @@ fn main() {
 display_lines = [2, 2]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     if x {
@@ -1409,7 +1530,7 @@ fn n<T>(a: T) where T: Clone {}
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn n<T>(a: T)
 where
@@ -1418,7 +1539,7 @@ where
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn n<T>(a: T)
 where
@@ -1437,7 +1558,7 @@ fn generic_where<T>(first_parameter: u32, second_parameter: &str, third_paramete
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn very_long_function_name_with_parameters(
     first_parameter: u32,
@@ -1451,7 +1572,7 @@ where
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn very_long_function_name_with_parameters(
     first_parameter: u32,
@@ -1494,7 +1615,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     {
@@ -1507,7 +1628,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     {
@@ -1548,7 +1669,7 @@ enum BrokenTupleVariant {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 enum BrokenTupleVariant {
     A { x: u32 },
@@ -1561,7 +1682,7 @@ enum BrokenTupleVariant {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 enum BrokenTupleVariant {
     A {
@@ -1588,7 +1709,7 @@ enum WithAttr {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 enum WithAttr {
     #[error("x")]
@@ -1605,7 +1726,7 @@ enum WithAttr {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 enum WithAttr {
     #[error("x")]
@@ -1632,7 +1753,7 @@ enum WithDoc {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 enum WithDoc {
     /// doc
@@ -1649,7 +1770,7 @@ enum WithDoc {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 enum WithDoc {
     /// doc
@@ -1690,7 +1811,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     Box::new(move |line: usize, _selected: bool, first_visual_line: bool, out: &mut String| {
@@ -1700,7 +1821,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     Box::new(
@@ -1724,7 +1845,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     h(while condition_that_is_rather_long(first_argument, second_argument).is_some_and(|x| x > 0) {
@@ -1735,7 +1856,7 @@ fn main() {
 display_lines = [2, 4]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     h(
@@ -1774,7 +1895,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let S {
@@ -1787,7 +1908,7 @@ fn main() {
 display_lines = [2, 6]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let S {
@@ -1832,7 +1953,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     {
@@ -1852,7 +1973,7 @@ fn main() {
 display_lines = [5, 10]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     {
@@ -1904,7 +2025,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     {
@@ -1922,7 +2043,7 @@ fn main() {
 display_lines = [5, 8]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     {
@@ -1963,7 +2084,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     {
@@ -1982,7 +2103,7 @@ fn main() {
 display_lines = [4, 10]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     {
@@ -2037,7 +2158,7 @@ mod m {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 mod m {
     use x;
@@ -2047,7 +2168,7 @@ mod m {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 mod m {
 
@@ -2070,7 +2191,7 @@ extern "C" {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 extern "C" {
     fn g();
@@ -2078,7 +2199,7 @@ extern "C" {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 extern "C" {
 
@@ -2116,7 +2237,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     match c {
@@ -2128,7 +2249,7 @@ fn main() {
 display_lines = [2, 5]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     match c {
@@ -2153,7 +2274,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     let x =
@@ -2163,7 +2284,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     let x =
@@ -2185,7 +2306,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let x = a // c
@@ -2195,7 +2316,7 @@ fn main() {
 display_lines = [2, 3]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let x = a // c
@@ -2221,7 +2342,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     f
@@ -2234,7 +2355,7 @@ fn main() {
 display_lines = [2, 6]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     f
@@ -2263,7 +2384,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     if
@@ -2277,7 +2398,7 @@ fn main() {
 display_lines = [2, 7]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     if
@@ -2304,7 +2425,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let Some(x) = // c
@@ -2317,7 +2438,7 @@ fn main() {
 display_lines = [2, 6]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let Some(x) = // c
@@ -2354,7 +2475,7 @@ impl<I> A for B<I> where I: C {}
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 impl<I> A for B<I>
 where
@@ -2363,7 +2484,7 @@ where
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 impl<I> A for B<I> where I: C {}
 '''
@@ -2380,7 +2501,7 @@ impl<T: Clone> SomeVeryLongTraitNameForTesting<WithGenerics> for AnotherVeryLong
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 impl<T: Clone> SomeVeryLongTraitNameForTesting<WithGenerics> for AnotherVeryLongTypeName<T, U, V>
 where
@@ -2395,7 +2516,7 @@ where
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 impl<T: Clone> SomeVeryLongTraitNameForTesting<WithGenerics> for AnotherVeryLongTypeName<T, U, V> where
     T: Copy
@@ -2450,7 +2571,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     {
@@ -2480,7 +2601,7 @@ fn main() {
 display_lines = [3, 22]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     {
@@ -2526,7 +2647,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     {
@@ -2545,7 +2666,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     {
@@ -2592,7 +2713,7 @@ fn short() { // Fits on the line with the brace
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn short() { // Fits on the line with the brace
     call();
@@ -2600,7 +2721,7 @@ fn short() { // Fits on the line with the brace
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn short() {
     // Fits on the line with the brace
@@ -2619,7 +2740,7 @@ struct A { // comment on the brace line
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 struct A { // comment on the brace line
     a: u32,
@@ -2627,7 +2748,7 @@ struct A { // comment on the brace line
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 struct A {
     // comment on the brace line
@@ -2646,7 +2767,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let a = if x {
@@ -2659,7 +2780,7 @@ fn main() {
 display_lines = [2, 6]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let a = if x {
@@ -2685,7 +2806,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let z = ( // c
@@ -2696,7 +2817,7 @@ fn main() {
 display_lines = [2, 4]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let z = (
@@ -2713,6 +2834,9 @@ name = 'Multi-line block comments keep their columns'
 summary = 'apfmt keeps the relative columns of a multi-line block comment when it moves; rustfmt reindents its lines.'
 description = '''
 When a multi-line block comment moves, apfmt keeps the columns of its lines relative to its start. rustfmt reindents every line to the indentation of the code. apfmt prints a comment unchanged if one of its lines is indented less than the start of the comment or with a tab, because the relative columns cannot be kept.
+'''
+changes_2027 = '''
+rustfmt 2027 keeps the relative columns in some comments, but shifts the lines by a different amount than apfmt, and keeps a single blank line where 2024 doubles it.
 '''
 rationale = 'The text of the comment keeps its shape, such as aligned lines.'
 level = "medium"
@@ -2734,7 +2858,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     let x = 10; /* a
@@ -2744,7 +2868,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     let x = 10; /* a
@@ -2769,7 +2893,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     x(); /* a
@@ -2782,7 +2906,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024']
 output = '''
 fn f() {
     x(); /* a
@@ -2790,6 +2914,19 @@ fn f() {
 
     b
      */
+    y(); /* c
+    d */
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2027']
+output = '''
+fn f() {
+    x(); /* a
+
+       b
+    */
     y(); /* c
     d */
 }
@@ -2808,7 +2945,7 @@ b */
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     f(); /* a
@@ -2818,13 +2955,43 @@ b */
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     f(); /* a
     b */
     g();
 }
+'''
+
+[[item.samples]]
+title = 'A closing line indented less than the comment lines'
+note = 'Since 1.11, rustfmt aligns the closing `*/` with the lines above it, in both style editions.'
+edition = "2024"
+input = '''
+/*
+ * NOTE
+*/
+fn f() {}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt']
+output = '''
+/*
+ * NOTE
+*/
+fn f() {}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024', 'rustfmt-2027']
+output = '''
+/*
+ * NOTE
+ */
+fn f() {}
 '''
 
 [[item]]
@@ -2856,7 +3023,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     {
@@ -2870,7 +3037,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     {
@@ -2917,7 +3084,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     outer(pppppppppppppppppppppppppppppppppppppppp::new(b, c));
@@ -2935,7 +3102,7 @@ fn main() {
 display_lines = [2, 11]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     outer(pppppppppppppppppppppppppppppppppppppppp::new(b, c));
@@ -2979,7 +3146,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     {
@@ -3000,7 +3167,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     {
@@ -3046,7 +3213,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     let columns = [ui::PickerColumn::new("template", |item: &DebugTemplate, _| {
@@ -3056,7 +3223,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     let columns = [ui::PickerColumn::new(
@@ -3108,7 +3275,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     {
@@ -3137,7 +3304,7 @@ fn main() {
 display_lines = [8, 16]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     {
@@ -3196,7 +3363,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     if !output.status.success() {
@@ -3210,7 +3377,7 @@ fn main() {
 display_lines = [2, 7]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     if !output.status.success() {
@@ -3244,7 +3411,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let repo_path = match absolute_path.canonicalize() {
@@ -3260,7 +3427,7 @@ fn main() {
 display_lines = [2, 9]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let repo_path = match absolute_path.canonicalize() {
@@ -3315,7 +3482,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     {
@@ -3345,7 +3512,7 @@ fn main() {
 display_lines = [4, 21]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     {
@@ -3404,7 +3571,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     {
@@ -3421,7 +3588,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     {
@@ -3477,7 +3644,7 @@ _ => Ok(None),
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     {
@@ -3499,7 +3666,7 @@ fn main() {
 display_lines = [5, 12]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     {
@@ -3538,7 +3705,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let f = |x| match x {
@@ -3550,7 +3717,7 @@ fn main() {
 display_lines = [2, 5]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let f = |x| {
@@ -3585,7 +3752,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     let c = |x| x;
@@ -3621,7 +3788,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     let c = |x| x;
@@ -3696,7 +3863,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     match k {
@@ -3710,7 +3877,7 @@ fn main() {
 display_lines = [2, 7]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     match k {
@@ -3769,7 +3936,7 @@ fn head_fits_in_block() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn head_fits_in_block() {
     match x {
@@ -3800,7 +3967,7 @@ fn head_fits_in_block() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn head_fits_in_block() {
     match x {
@@ -3858,7 +4025,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let naive_time =
@@ -3871,7 +4038,7 @@ fn main() {
 display_lines = [2, 6]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let naive_time = match chrono::NaiveTime::from_hms_micro_opt(hour, minute, second, time.micro())
@@ -3926,7 +4093,7 @@ SELECT * FROM t
 '''
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     query(r#"
@@ -3937,7 +4104,7 @@ SELECT * FROM t
 display_lines = [2, 4]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     query(
@@ -3963,7 +4130,7 @@ SELECT * FROM t
 '''
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     f(
@@ -3976,7 +4143,7 @@ SELECT * FROM t
 display_lines = [2, 6]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     f(r#"
@@ -3996,7 +4163,7 @@ struct E;
 '''
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 #[error("a bare string hugged in the source
 second line")]
@@ -4004,7 +4171,7 @@ struct E;
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 #[error(
     "a bare string hugged in the source
@@ -4042,7 +4209,7 @@ fn s<T: FirstVeryLongTraitBoundName + SecondVeryLongTraitBoundName + ThirdTraitB
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn s<T: FirstVeryLongTraitBoundName + SecondVeryLongTraitBoundName + ThirdTraitBoundName + Fourth>(
     a: T,
@@ -4052,7 +4219,7 @@ fn s<T: FirstVeryLongTraitBoundName + SecondVeryLongTraitBoundName + ThirdTraitB
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn s<
     T: FirstVeryLongTraitBoundName + SecondVeryLongTraitBoundName + ThirdTraitBoundName + Fourth,
@@ -4074,7 +4241,7 @@ fn no_params<T: Clone + Debug, U: From<T> + Into<Value>, F: Fn(T) -> U, G: FnMut
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn no_params<T: Clone + Debug, U: From<T> + Into<Value>, F: Fn(T) -> U, G: FnMut(U) -> Option<T>>()
 -> Option<(T, U)> {
@@ -4083,7 +4250,7 @@ fn no_params<T: Clone + Debug, U: From<T> + Into<Value>, F: Fn(T) -> U, G: FnMut
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn no_params<
     T: Clone + Debug,
@@ -4123,7 +4290,7 @@ pub fn must_new_cluster_and_kv_client() -> (Cluster<ServerCluster<RocksEngine>, 
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 pub fn must_new_cluster_and_kv_client()
 -> (Cluster<ServerCluster<RocksEngine>, RocksEngine>, TikvClient, Context) {
@@ -4132,7 +4299,7 @@ pub fn must_new_cluster_and_kv_client()
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 pub fn must_new_cluster_and_kv_client() -> (
     Cluster<ServerCluster<RocksEngine>, RocksEngine>,
@@ -4159,7 +4326,7 @@ impl X {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 impl X {
     fn render(
@@ -4184,7 +4351,7 @@ impl X {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 impl X {
     fn render(
@@ -4227,7 +4394,7 @@ enum E {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 enum E {
     A(Box<(String, u32, GetCompletionsAtPositionOptions, FormatCodeSettings, Aaaaaaaaaaaaaaaa)>),
@@ -4235,7 +4402,7 @@ enum E {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 enum E {
     A(
@@ -4280,31 +4447,31 @@ title = 'A plain head'
 edition = "2024"
 input = '''
 fn f() {
-    for (aaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) in cccccccccccccccccccccccccccccccc(ddddddddd) { y }
+    for (aaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) in cccccccccccccccccccccccccccccccc(ddddddddd) { y; }
 }
 '''
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     for (aaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb)
         in cccccccccccccccccccccccccccccccc(ddddddddd)
     {
-        y
+        y;
     }
 }
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     for (aaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) in
         cccccccccccccccccccccccccccccccc(ddddddddd)
     {
-        y
+        y;
     }
 }
 '''
@@ -4322,7 +4489,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     for Some(LongVariantNameAlpha(a))
@@ -4336,7 +4503,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     for Some(LongVariantNameAlpha(a))
@@ -4356,7 +4523,7 @@ input = '''
 fn f() {
     if a {
         for AllocationDescription { allocation_identifier, queue_identifier, worker_count } in load_all_the_allocation_descriptions(first_argument_value, second_argument_value, third) {
-            x
+            x;
         }
     }
 }
@@ -4364,7 +4531,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     if a {
@@ -4377,14 +4544,14 @@ fn f() {
             second_argument_value,
             third,
         ) {
-            x
+            x;
         }
     }
 }
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     if a {
@@ -4395,7 +4562,7 @@ fn f() {
         } in
             load_all_the_allocation_descriptions(first_argument_value, second_argument_value, third)
         {
-            x
+            x;
         }
     }
 }
@@ -4429,7 +4596,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let x = first_condition_value // first
@@ -4439,7 +4606,7 @@ fn main() {
 display_lines = [2, 3]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let x = first_condition_value && // first
@@ -4462,7 +4629,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let x = first_condition_value
@@ -4473,7 +4640,7 @@ fn main() {
 display_lines = [2, 4]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let x = first_condition_value &&
@@ -4513,7 +4680,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     f(1); /* about f */
@@ -4524,7 +4691,7 @@ fn main() {
 display_lines = [2, 4]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     f(1)
@@ -4567,7 +4734,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     let opts = WriteOptions::new()
@@ -4578,7 +4745,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     let opts = WriteOptions::new()
@@ -4602,7 +4769,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     let opts = WriteOptions::new()
@@ -4614,7 +4781,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     let opts = WriteOptions::new()
@@ -4674,7 +4841,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     g(
@@ -4694,7 +4861,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     g(
@@ -4724,7 +4891,7 @@ fn f() {}
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 #[a]
 
@@ -4734,7 +4901,7 @@ fn f() {}
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 #[a]
 // c
@@ -4773,7 +4940,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     edge_case(
@@ -4785,7 +4952,7 @@ fn main() {
 display_lines = [2, 5]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     edge_case(
@@ -4811,7 +4978,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     edge_case( // after paren
@@ -4828,7 +4995,7 @@ fn main() {
 display_lines = [2, 10]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     edge_case(
@@ -4857,7 +5024,7 @@ multi", y);
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     h(
@@ -4872,7 +5039,7 @@ multi",
 display_lines = [2, 8]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     h(
@@ -4882,6 +5049,36 @@ multi", y,
 }
 '''
 display_lines = [2, 5]
+
+[[item.samples]]
+title = 'After a doc comment in a macro call'
+note = 'Since 1.11, rustfmt also breaks the line of `)`, in both style editions.'
+edition = "2024"
+input = '''
+simple_frame_expr!(
+    /// Range frame mode
+    Range, " RANGE ");
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt']
+output = '''
+simple_frame_expr!(
+    /// Range frame mode
+    Range, " RANGE "
+);
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024', 'rustfmt-2027']
+output = '''
+simple_frame_expr!(
+    /// Range frame mode
+    Range,
+    " RANGE "
+);
+'''
 
 [[item]]
 id = 'overflowing-lines-do-not-decide'
@@ -4925,7 +5122,7 @@ impl Add for &DecimalChunked {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 impl Add for &DecimalChunked {
     fn add(self, rhs: Self) -> Self::Output {
@@ -4953,7 +5150,7 @@ impl Add for &DecimalChunked {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 impl Add for &DecimalChunked {
     fn add(self, rhs: Self) -> Self::Output {
@@ -5008,7 +5205,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let mut collectors = vec![SampleCollector::new(
@@ -5022,7 +5219,7 @@ fn main() {
 display_lines = [2, 7]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let mut collectors = vec![
@@ -5063,7 +5260,7 @@ where
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 struct S<D>(D)
 where
@@ -5075,7 +5272,7 @@ where
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 struct S<D>(D)
 where
@@ -5114,7 +5311,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     let df = df!(
@@ -5125,7 +5322,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     let df = df! (
@@ -5162,7 +5359,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     fail_point!("before_clean_overlap_ranges", |_| Ok(()));
@@ -5171,7 +5368,7 @@ fn main() {
 display_lines = [2, 2]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     fail_point!("before_clean_overlap_ranges", |_| { Ok(()) });
@@ -5196,7 +5393,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let server = server::http(move |req| async move {
@@ -5209,7 +5406,7 @@ fn main() {
 display_lines = [2, 6]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let server = server::http(move |req| {
@@ -5222,6 +5419,179 @@ fn main() {
 }
 '''
 display_lines = [2, 8]
+
+[[item]]
+id = 'loop-tail-unsafe-semicolon'
+name = 'No `;` after a block ending a loop body'
+summary = 'rustfmt 2027 writes `};` after an `unsafe` block that ends a loop body; apfmt writes `}`.'
+description = '''
+rustfmt 2027 adds `;` to the last expression of a loop body also when it is an `unsafe`, `const` or plain block. The Style Guide exempts expressions that end with a block.
+
+In ~/sources and ~/sources2 this makes about 156 differences in 95 files when every file is parsed as edition 2024.
+'''
+changes_2027 = '''
+New in style edition 2027. rustfmt 2024 writes `}`, as apfmt does.
+'''
+rationale = 'The Style Guide asks for no `;` after a block, and it adds nothing there.'
+level = "medium"
+tags = ['loop', 'block']
+verdict = 'wanted'
+related = ['loop-tail-semicolon']
+
+[item.style_guide]
+url = "https://doc.rust-lang.org/style-guide/statements.html"
+quote = 'Terminate all expressions in statement position with a semicolon, unless they end with a block or are used as the value for a block.'
+conforms = "apfmt"
+
+[[item.references]]
+title = 'rustfmt#6711'
+url = 'https://github.com/rust-lang/rustfmt/pull/6711'
+
+[[item.samples]]
+title = 'An `unsafe` block'
+edition = "2024"
+input = '''
+fn f(xs: &[u32]) {
+    for x in xs {
+        unsafe { process(x) }
+    }
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt', 'rustfmt-2024']
+output = '''
+fn f(xs: &[u32]) {
+    for x in xs {
+        unsafe { process(x) }
+    }
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2027']
+output = '''
+fn f(xs: &[u32]) {
+    for x in xs {
+        unsafe { process(x) };
+    }
+}
+'''
+
+[[item]]
+id = 'mod-declarations-version-sorted'
+name = 'Module declarations are version-sorted'
+summary = 'apfmt and rustfmt 2027 sort `mod name;` declarations with numbers by value; rustfmt 2024 compares the names as plain strings.'
+description = '''
+Both formatters sort each group of consecutive `mod name;` declarations, unless `reorder_modules` is off. A blank line, a line with a comment or another item starts a new group. apfmt uses the version sorting that both already use for imports.
+
+They also differ in a few details:
+
+- A module with `#[macro_use]` is not moved, and no other module is moved across it, since the order decides where its macros are visible. apfmt does the same for `macro_use` in a `cfg_attr`; rustfmt moves that module.
+- A comment ending the line of the last module moves with the module. rustfmt leaves it on the last line, behind another module.
+- apfmt also sorts declarations inside function bodies; rustfmt does not.
+
+In ~/sources and ~/sources2 this makes differences from rustfmt 2024 in 3 files.
+'''
+changes_2027 = '''
+rustfmt 2027 uses version sorting too (`v1_9` before `v1_10`). The differences in the details remain.
+'''
+rationale = 'The Style Guide asks for version sorting.'
+level = "medium"
+tags = ['module', 'comment']
+verdict = 'wanted'
+
+[item.style_guide]
+url = "https://doc.rust-lang.org/style-guide/items.html"
+quote = 'Version-sort each, except that `self` and `super` must come before any other names.'
+conforms = "apfmt"
+
+[[item.references]]
+title = 'rustfmt#6368'
+url = 'https://github.com/rust-lang/rustfmt/pull/6368'
+
+[[item.references]]
+title = 'rustfmt#6594'
+url = 'https://github.com/rust-lang/rustfmt/pull/6594'
+
+[[item.samples]]
+title = 'Names with numbers'
+edition = "2024"
+input = '''
+mod v1_12;
+mod v1_9;
+mod v1_10;
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt', 'rustfmt-2027']
+output = '''
+mod v1_9;
+mod v1_10;
+mod v1_12;
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024']
+output = '''
+mod v1_10;
+mod v1_12;
+mod v1_9;
+'''
+
+[[item.samples]]
+title = '`macro_use` in a `cfg_attr`'
+edition = "2024"
+input = '''
+mod c;
+#[cfg_attr(feature = "macros", macro_use)]
+mod b;
+mod a;
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt']
+output = '''
+mod c;
+#[cfg_attr(feature = "macros", macro_use)]
+mod b;
+mod a;
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024', 'rustfmt-2027']
+output = '''
+mod a;
+#[cfg_attr(feature = "macros", macro_use)]
+mod b;
+mod c;
+'''
+
+[[item.samples]]
+title = 'A comment after the last module'
+edition = "2024"
+input = '''
+mod parser;
+mod lexer; // splits the text into tokens
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt']
+output = '''
+mod lexer; // splits the text into tokens
+mod parser;
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024', 'rustfmt-2027']
+output = '''
+mod lexer;
+mod parser; // splits the text into tokens
+'''
 
 [[item]]
 id = 'other-comment-placement'
@@ -5249,7 +5619,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     f /* a */(/* b */ 1 /* c */, /* d */ 2 /* e */); /* f */
@@ -5258,7 +5628,7 @@ fn main() {
 display_lines = [2, 2]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 status = "gave_up"
 output = '''
 fn main() {
@@ -5283,7 +5653,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     if /* c */ x /* d */ {
@@ -5296,7 +5666,7 @@ fn main() {
 display_lines = [2, 6]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     if
@@ -5329,7 +5699,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     if x {
@@ -5343,7 +5713,7 @@ fn main() {
 display_lines = [2, 7]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     if x {
@@ -5375,7 +5745,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     f(
@@ -5392,7 +5762,7 @@ fn main() {
 display_lines = [2, 10]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     f(/* block */ a, b);
@@ -5417,7 +5787,7 @@ fn comment<T>(
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn comment<T>(
     a: T, // c
@@ -5429,7 +5799,7 @@ fn comment<T>(
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn comment<T>(a: T, // c
 )
@@ -5457,7 +5827,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     match x {
@@ -5471,7 +5841,7 @@ fn main() {
 display_lines = [2, 7]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     match x {
@@ -5496,7 +5866,7 @@ fn g() {}
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 /* Before the first item */ fn f() {}
 fn g() {}
@@ -5504,7 +5874,7 @@ fn g() {}
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 /* Before the first item */
 fn f() {}
@@ -5525,7 +5895,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     match x {
@@ -5537,7 +5907,7 @@ fn main() {
 display_lines = [2, 5]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     match x {
@@ -5558,13 +5928,13 @@ struct F { /* c */ }
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 struct F { /* c */ }
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 struct F {/* c */}
 '''
@@ -5581,7 +5951,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let w = [/* empty */];
@@ -5590,7 +5960,7 @@ fn main() {
 display_lines = [2, 2]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let w = [ /* empty */ ];
@@ -5608,13 +5978,13 @@ fn b() { /* c */ }
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn b() { /* c */ }
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn b() { /* c */
 }
@@ -5633,7 +6003,7 @@ struct T( // c
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 struct S { // c
 }
@@ -5642,7 +6012,7 @@ struct T( // c
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 struct S {
     // c
@@ -5678,14 +6048,14 @@ use d; // about d
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 use d; // about d
 use e;
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 use d;
 use e; // about d
@@ -5707,7 +6077,7 @@ use x::{
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 use x::{
     /* about a */ a,
@@ -5718,7 +6088,7 @@ use x::{
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 use x::{
     /* about a */ a,
@@ -5743,7 +6113,7 @@ use x::{ // first line
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 use x::{ // first line
     /* b */ b, c, d, // d
@@ -5751,7 +6121,7 @@ use x::{ // first line
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 use x::{
     /* b */ b,
@@ -5796,7 +6166,7 @@ use crate::update::new::indexer::settings_changes::{DocumentsIndentifiers, Setti
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 use crate::update::new::indexer::settings_changes::{DocumentsIndentifiers, SettingsChangeExtract};
 // 99 and 100 columns: one line (rustfmt breaks the list: its limit for a `use` is 98)
@@ -5809,7 +6179,7 @@ use crate::update::new::indexer::settings_changes::{
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 use crate::update::new::indexer::settings_changes::{DocumentsIndentifiers, SettingsChangeExtract};
 // 99 and 100 columns: one line (rustfmt breaks the list: its limit for a `use` is 98)
@@ -5844,7 +6214,7 @@ fn f() -> Result<(), E> {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() -> Result<(), E> {
     let f = env.aaaa(path).bbbbbbbbbbbbb(x).cccccccccccccccccccccccc(x);
@@ -5863,7 +6233,7 @@ fn f() -> Result<(), E> {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() -> Result<(), E> {
     let f = env.aaaa(path).bbbbbbbbbbbbb(x).cccccccccccccccccccccccc(x);
@@ -5902,7 +6272,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     let meta = fs::metadata(folder_path).map_err(|e| format!("Unable to stat() directory: {e:?}"))?;
@@ -5911,7 +6281,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     let meta =
@@ -5930,7 +6300,7 @@ use crate::{CreateOrOpen, FieldsIdsMap, Filter, FilterableAttributesRule, Index,
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 use crate::{
     CreateOrOpen, FieldsIdsMap, Filter, FilterableAttributesRule, Index, MustStopProcessing, Search,
@@ -5939,7 +6309,7 @@ use crate::{
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 use crate::{
     CreateOrOpen, FieldsIdsMap, Filter, FilterableAttributesRule, Index, MustStopProcessing,
@@ -5987,7 +6357,7 @@ mod m {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 mod m {
     fn x88(
@@ -6025,7 +6395,7 @@ mod m {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 mod m {
     fn x88(
@@ -6126,7 +6496,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     // 97 columns, also in rustfmt
@@ -6195,7 +6565,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     // 97 columns, also in rustfmt
@@ -6298,7 +6668,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     {
@@ -6313,7 +6683,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     {
@@ -6358,7 +6728,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let a = |(
@@ -6373,7 +6743,7 @@ fn main() {
 display_lines = [2, 8]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let a = |(first_element, second_element, third_element): (
@@ -6399,7 +6769,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     let h = |x,
@@ -6415,7 +6785,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     let h = |x,
@@ -6451,7 +6821,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let f = |first_parameter_xxxxxxxxxxxxxxxxxxxxx: u32,
@@ -6469,7 +6839,7 @@ fn main() {
 display_lines = [2, 11]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let f =
@@ -6515,7 +6885,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     let name:
@@ -6529,7 +6899,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 status = "gave_up"
 output = '''
 fn f() {
@@ -6542,11 +6912,14 @@ fn f() {
 [[item]]
 id = 'return-bounds-break'
 name = 'The bounds of a return type break where the line does not fit, block-indented'
-summary = 'apfmt breaks return type bounds before every `+` and block-indents them; rustfmt overflows or keeps them at the indentation of `fn`.'
+summary = 'apfmt breaks return type bounds before every `+` and block-indents them; rustfmt keeps them at the indentation of `fn` and in style edition 2024 may overflow.'
 description = '''
-After broken parameters, a return type with `+` that does not fit on the line of `)` is broken before every `+`. rustfmt leaves it on one line, over `max_width`.
+After broken parameters, a return type with `+` that does not fit on the line of `)` is broken before every `+`. rustfmt 2024 leaves it on one line, over `max_width`.
 
 With no parameters to break, apfmt block-indents the `+` lines of a broken `impl` type: "Break types with `+` by breaking before the `+` and block-indenting the subsequent lines" (Style Guide). rustfmt keeps them at the indentation of `fn`.
+'''
+changes_2027 = '''
+rustfmt 2027 counts the width of `impl ` and so breaks before every `+` where 2024 overflows. It still does not indent the `+` lines, and it may now also break the generic arguments of the first bound although they fit on its line.
 '''
 rationale = 'This is the Style Guide rule for `+` in types.'
 level = "low"
@@ -6584,7 +6957,7 @@ impl X {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 impl X {
     // The line does not fit: broken before every `+`
@@ -6619,7 +6992,7 @@ impl X {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024']
 output = '''
 impl X {
     // The line does not fit: broken before every `+`
@@ -6652,6 +7025,148 @@ impl X {
 }
 '''
 
+[[item.samples.outputs]]
+versions = ['rustfmt-2027']
+output = '''
+impl X {
+    // The line does not fit: broken before every `+`
+    pub fn lines(
+        &self,
+        aaaaaaaaaaaa: Text<'a>,
+    ) -> impl DoubleEndedIterator<Item = RopeSlice<'a>>
+    + ExactSizeIterator<Item = RopeSlice<'a>>
+    + 'a {
+        1
+    }
+    // Only ` {` does not fit: on its own line
+    pub fn brace(
+        &self,
+        aaaaaaaaaaaa: Text<'a>,
+    ) -> impl DoubleEndedIterator<Item = RopeSlice<'a>> + ExactSizeIterator<Item = RopeSl<'a>> + 'a
+    {
+        1
+    }
+    // Without parameters to break: block-indented
+    fn no_params() -> impl DoubleEndedIterator<Item = RopeSliceeeeeee<'a>>
+    + ExactSizeIterator<Item = RopeSliceeeeee<'a>>
+    + 'a {
+        1
+    }
+    fn no_params_wider() -> impl DoubleEndedIterator<Item = RopeSliceeeeeee<'a>>
+    + ExactSizeIterator<Item = RopeSliceeeeeeeeeeeeeeeeeeeeeeeeeee<'a>>
+    + 'a {
+        1
+    }
+}
+'''
+
+[[item.samples]]
+title = 'In a parameter'
+edition = "2024"
+input = '''
+fn f(
+    f_range: impl Fn(std::ops::Range<IdxSize>, BitMask<'_>, usize) -> UnitVec<IdxSize> + Send + Sync,
+) {
+    g();
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt']
+output = '''
+fn f(
+    f_range: impl Fn(std::ops::Range<IdxSize>, BitMask<'_>, usize) -> UnitVec<IdxSize>
+        + Send
+        + Sync,
+) {
+    g();
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024']
+output = '''
+fn f(
+    f_range: impl Fn(std::ops::Range<IdxSize>, BitMask<'_>, usize) -> UnitVec<IdxSize> + Send + Sync,
+) {
+    g();
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2027']
+output = '''
+fn f(
+    f_range: impl Fn(std::ops::Range<IdxSize>, BitMask<'_>, usize) -> UnitVec<IdxSize>
+    + Send
+    + Sync,
+) {
+    g();
+}
+'''
+
+[[item.samples]]
+title = 'The first bound has generic arguments'
+edition = "2024"
+input = '''
+impl Router {
+    fn snapshot(
+        &mut self,
+        req: RaftCmdRequest,
+    ) -> impl Future<Output = std::result::Result<RegionSnapshot<EK::Snapshot>, RaftCmdResponse>> + Send + 'static {
+        self.local_reader.snapshot(req)
+    }
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt']
+output = '''
+impl Router {
+    fn snapshot(
+        &mut self,
+        req: RaftCmdRequest,
+    ) -> impl Future<Output = std::result::Result<RegionSnapshot<EK::Snapshot>, RaftCmdResponse>>
+        + Send
+        + 'static {
+        self.local_reader.snapshot(req)
+    }
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024']
+output = '''
+impl Router {
+    fn snapshot(
+        &mut self,
+        req: RaftCmdRequest,
+    ) -> impl Future<Output = std::result::Result<RegionSnapshot<EK::Snapshot>, RaftCmdResponse>>
+    + Send
+    + 'static {
+        self.local_reader.snapshot(req)
+    }
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2027']
+output = '''
+impl Router {
+    fn snapshot(
+        &mut self,
+        req: RaftCmdRequest,
+    ) -> impl Future<
+        Output = std::result::Result<RegionSnapshot<EK::Snapshot>, RaftCmdResponse>,
+    > + Send
+    + 'static {
+        self.local_reader.snapshot(req)
+    }
+}
+'''
+
 [[item]]
 id = 'return-type-semicolon-breaks'
 name = 'A return type followed by `;` is broken when the `;` does not fit'
@@ -6678,7 +7193,7 @@ trait T {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 trait T {
   fn workspace_external_import_map_loade(
@@ -6691,7 +7206,7 @@ trait T {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 trait T {
   fn workspace_external_import_map_loade(
@@ -6725,7 +7240,7 @@ use aaaaaaaaaaaaaaaaaaaaaaaaaaaaa::bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb::cccccc
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 use aaaaaaaaaaaaaaaaaaaaaaaaaaaaa::bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb::ccccccccccccccccccccccccccc::{
     ddddddddddddddddd, e,
@@ -6733,7 +7248,7 @@ use aaaaaaaaaaaaaaaaaaaaaaaaaaaaa::bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb::cccccc
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 use aaaaaaaaaaaaaaaaaaaaaaaaaaaaa::bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb::ccccccccccccccccccccccccccc::{ddddddddddddddddd, e};
 '''
@@ -6769,7 +7284,7 @@ use b::{
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 use a::{
     // New layout types
@@ -6784,7 +7299,7 @@ use b::{
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 use a::{
     // New layout types
@@ -6826,13 +7341,13 @@ use a::{d as e, c, b as x, b};
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 use a::{b, b as x, c, d as e};
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 use a::{b as x, b, c, d as e};
 '''
@@ -6851,7 +7366,7 @@ use a::{c, d};
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 use a;
 use a as b;
@@ -6862,7 +7377,7 @@ use a::{c, d};
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 use a as c;
 use a as b;
@@ -6900,13 +7415,13 @@ use a::{x, b::{}};
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 use a::x;
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 use a::{ x};
 '''
@@ -6920,13 +7435,13 @@ use a::{c, d::{}};
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 use a::c;
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 use a::{ c};
 '''
@@ -6940,13 +7455,13 @@ use a::{b, b};
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 use a::{b, b};
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 use a::{b};
 '''
@@ -6977,7 +7492,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let refs = &mut *values[aaaaaaaa + bbbbbbbb * cccccccc - dddddddd][
@@ -6988,7 +7503,7 @@ fn main() {
 display_lines = [2, 4]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let refs = &mut *values[aaaaaaaa + bbbbbbbb * cccccccc - dddddddd]
@@ -7022,7 +7537,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let x = self
@@ -7036,7 +7551,7 @@ fn main() {
 display_lines = [2, 7]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let x = self
@@ -7074,7 +7589,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     constant(argument, const {
@@ -7086,7 +7601,7 @@ fn main() {
 display_lines = [2, 5]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     constant(
@@ -7113,7 +7628,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     request("a", &json!({
@@ -7124,7 +7639,7 @@ fn main() {
 display_lines = [2, 4]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     request(
@@ -7167,7 +7682,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     ref_closure_first(
@@ -7182,7 +7697,7 @@ fn main() {
 display_lines = [2, 8]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     ref_closure_first(&|a| a + 1, |b| {
@@ -7233,7 +7748,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     {
@@ -7258,7 +7773,7 @@ fn main() {
 display_lines = [5, 15]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     {
@@ -7309,7 +7824,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let cstr = very_long_expression_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa()
@@ -7319,7 +7834,7 @@ fn main() {
 display_lines = [2, 3]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let cstr = very_long_expression_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa() as *const str
@@ -7355,7 +7870,7 @@ fn generics_only<TTTTTTTTTTTTTTTTTTTTTTTTTT: Clone, UUUUUUUUUUUUUUUUUUUUUUUUUUUU
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn generics_only<
     TTTTTTTTTTTTTTTTTTTTTTTTTT: Clone,
@@ -7369,7 +7884,7 @@ fn generics_only<
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn generics_only<
     TTTTTTTTTTTTTTTTTTTTTTTTTT: Clone,
@@ -7406,7 +7921,7 @@ fn long<F>(f: F) where 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: 'bbbbbbbbbb
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn long<F>(f: F)
 where
@@ -7418,7 +7933,7 @@ where
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn long<F>(f: F)
 where
@@ -7433,11 +7948,14 @@ id = 'empty-where-removed'
 name = 'An empty `where` is removed'
 summary = 'apfmt removes a `where` without predicates, keeping its comments; rustfmt keeps it in some places.'
 description = '''
-apfmt removes a `where` without predicates from every item, as rustfmt does, except that rustfmt keeps it after a return type and writes `where {` at column 0 when the source has `where {` on its own line in an indented item. Both are open issues in rustfmt ([#5407](https://github.com/rust-lang/rustfmt/issues/5407), [#6385](https://github.com/rust-lang/rustfmt/issues/6385)).
+apfmt removes a `where` without predicates from every item, as rustfmt does, except that rustfmt 2024 keeps it after a return type and writes `where {` at column 0 when the source has `where {` on its own line in an indented item. Both are issues in rustfmt: [#5407](https://github.com/rust-lang/rustfmt/issues/5407), [#6385](https://github.com/rust-lang/rustfmt/issues/6385).
 
 With a comment right after or in front of `where`, apfmt keeps the comment and removes `where`, while rustfmt keeps `where` (`fn f() where /* c */ {}`). Code under `#[rustfmt::skip]` and macro arguments are not changed.
 '''
-rationale = 'A `where` without predicates has no effect, and open issues in rustfmt propose removing it there too.'
+changes_2027 = '''
+rustfmt 2027 also removes an empty `where` after a return type. It still keeps a `where` with a comment next to it.
+'''
+rationale = 'A `where` without predicates has no effect, and rustfmt 2027 removes it after a return type too.'
 level = "low"
 tags = ['where']
 
@@ -7463,7 +7981,7 @@ fn f<T>(a: T) -> T where {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt', 'rustfmt-2027']
 output = '''
 fn f<T>(a: T) -> T {
     a
@@ -7471,7 +7989,7 @@ fn f<T>(a: T) -> T {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024']
 output = '''
 fn f<T>(a: T) -> T where {
     a
@@ -7492,7 +8010,7 @@ mod m {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt', 'rustfmt-2027']
 output = '''
 mod m {
     fn g() -> T {
@@ -7502,7 +8020,7 @@ mod m {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024']
 output = '''
 mod m {
     fn g() -> T
@@ -7521,13 +8039,13 @@ fn f() where /* c */ {}
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() /* c */ {}
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() where /* c */ {}
 '''
@@ -7541,13 +8059,13 @@ fn comment_before() /* f */ where {}
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn comment_before() /* f */ {}
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn comment_before() /* f */ where {}
 '''
@@ -7575,7 +8093,7 @@ fn k<T: ~const Clone>() { a }
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn k<T: ~const Clone>() {
     a
@@ -7583,7 +8101,7 @@ fn k<T: ~const Clone>() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn k<T: [const] Clone>() {
     a
@@ -7615,7 +8133,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     let SplitConfig {
@@ -7630,7 +8148,7 @@ fn main() {
 display_lines = [2, 8]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     let SplitConfig {
@@ -7681,7 +8199,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     let Some(xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx) = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
@@ -7701,7 +8219,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     let Some(xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx) =
@@ -7739,7 +8257,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     let Foo {
@@ -7813,7 +8331,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     let Foo {
@@ -7908,7 +8426,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     for (spec, obj) in &children {
@@ -7935,7 +8453,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     for (spec, obj) in &children {
@@ -7995,7 +8513,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn main() {
     match x {
@@ -8041,7 +8559,7 @@ fn main() {
 display_lines = [2, 39]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {
     match x {
@@ -8109,8 +8627,8 @@ input = '''
 fn f() {
     match x {
         R => loop { break },
-        S => while a { b },
-        T => for x in xs { y },
+        S => while a { b; },
+        T => for x in xs { y; },
         U => if a { b } else { c },
     }
 }
@@ -8118,7 +8636,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     match x {
@@ -8129,12 +8647,12 @@ fn f() {
         }
         S => {
             while a {
-                b
+                b;
             }
         }
         T => {
             for x in xs {
-                y
+                y;
             }
         }
         U => {
@@ -8149,7 +8667,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     match x {
@@ -8158,12 +8676,12 @@ fn f() {
         },
         S => {
             while a {
-                b
+                b;
             }
         }
         T => {
             for x in xs {
-                y
+                y;
             }
         }
         U => {
@@ -8208,7 +8726,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     {
@@ -8226,7 +8744,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     {
@@ -8273,7 +8791,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     match x {
@@ -8287,7 +8805,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     match x {
@@ -8336,7 +8854,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     match x {
@@ -8374,7 +8892,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 status = "gave_up"
 output = '''
 fn f() {
@@ -8432,7 +8950,7 @@ fn f() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = '''
 fn f() {
     todo!(
@@ -8447,7 +8965,7 @@ fn f() {
 '''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn f() {
     todo!(
@@ -8465,10 +8983,13 @@ fn f() {
 
 [[item]]
 id = 'unsafe-last-operand-brace'
-name = '`{` after an `unsafe` block ending a broken head'
-summary = 'apfmt puts `{` on its own line after an `unsafe` block ending a broken head; rustfmt writes `} {`.'
+name = '`{` after a closing delimiter ending the broken head of an `if` after `=`'
+summary = 'apfmt puts `{` on its own line after a broken head, also for an `if` after `=`; rustfmt 2024 writes `} {` or `}) {` there.'
 description = '''
-When a broken control line ends with an `unsafe` block, apfmt puts `{` on its own line, as after any broken control line. rustfmt puts it after the closing `}`, as `} {`. apfmt keeps a block on its operator's line only for a plain block as the last operand.
+When the broken head of an `if` on the right side of `=` ends with a closing delimiter, for example of an `unsafe` block or a closure in a method chain, apfmt puts `{` on its own line, as after any broken head. rustfmt 2024 puts it after the closing delimiter, as `} {` or `}) {`, although it uses its own line when the same `if` is a statement. apfmt keeps a block on its operator's line only for a plain block as the last operand.
+'''
+changes_2027 = '''
+rustfmt 2027 puts `{` on its own line here too, so there is no difference any more.
 '''
 rationale = 'It is then like any broken control line. Neither layout is clearly better.'
 level = "low"
@@ -8500,7 +9021,7 @@ fn main() {
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt', 'rustfmt-2027']
 output = '''
 fn main() {
     {
@@ -8525,7 +9046,7 @@ fn main() {
 display_lines = [6, 14]
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024']
 output = '''
 fn main() {
     {
@@ -8548,6 +9069,62 @@ fn main() {
 '''
 display_lines = [6, 13]
 
+[[item.samples]]
+title = 'A closure in a method chain'
+edition = "2024"
+input = '''
+fn f() {
+    let buffered = if let Some(output) = self.panes.get_mut(pane_id).or_else(|| self.floating.get_mut(pane_id)).or_else(|| {
+        log(pane_id);
+        self.suppressed.get_mut(pane_id)
+    }) {
+        output.drain()
+    } else {
+        Vec::new()
+    };
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt', 'rustfmt-2027']
+output = '''
+fn f() {
+    let buffered = if let Some(output) = self
+        .panes
+        .get_mut(pane_id)
+        .or_else(|| self.floating.get_mut(pane_id))
+        .or_else(|| {
+            log(pane_id);
+            self.suppressed.get_mut(pane_id)
+        })
+    {
+        output.drain()
+    } else {
+        Vec::new()
+    };
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024']
+output = '''
+fn f() {
+    let buffered = if let Some(output) = self
+        .panes
+        .get_mut(pane_id)
+        .or_else(|| self.floating.get_mut(pane_id))
+        .or_else(|| {
+            log(pane_id);
+            self.suppressed.get_mut(pane_id)
+        }) {
+        output.drain()
+    } else {
+        Vec::new()
+    };
+}
+'''
+
 [[item]]
 id = 'empty-file-stays-empty'
 name = 'An empty file stays empty'
@@ -8569,11 +9146,11 @@ input = ''
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = ''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 
 '''
@@ -8588,11 +9165,11 @@ input = '''
 show_input = false
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = ''
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 
 '''
@@ -8617,11 +9194,11 @@ edition = "2024"
 input = "fn main() {  }\r\nfn g() {  }\r\n"
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5']
+versions = ['apfmt']
 output = "fn main() {}\r\nfn g() {}\r\n"
 
 [[item.samples.outputs]]
-versions = ['rustfmt-1.10.0']
+versions = ['rustfmt-2024', 'rustfmt-2027']
 output = '''
 fn main() {}
 fn g() {}
@@ -8634,5 +9211,526 @@ edition = "2024"
 input = "fn main() {}\r\nfn g() {}\r\n"
 
 [[item.samples.outputs]]
-versions = ['apfmt-c9342b5', 'rustfmt-1.10.0']
+versions = ['apfmt', 'rustfmt-2024', 'rustfmt-2027']
 output = "fn main() {}\r\nfn g() {}\r\n"
+
+[[item]]
+id = 'return-type-without-params'
+name = 'A return type that does not fit moves to the next line'
+summary = 'Without parameters to break, apfmt moves `-> Ret {` to the next line; rustfmt puts `{` alone on a line or breaks the generic arguments.'
+description = '''
+When the signature of a function without parameters does not fit on one line, apfmt puts `-> Ret {` on the next line. rustfmt 2024 does so only when the line is too long also without ` {`; if only the ` {` does not fit, it puts `{` on its own line.
+'''
+changes_2027 = '''
+rustfmt 2027 breaks the generic arguments of the return type where 2024 puts `{` on its own line. That takes up to four lines for a type that fits on one.
+'''
+rationale = 'The return type stays whole, and all long signatures have the same layout.'
+level = "low"
+tags = ['fn']
+verdict = 'wanted'
+
+[item.style_guide]
+conforms = "unspecified"
+
+[[item.samples]]
+title = 'Only ` {` does not fit'
+edition = "2024"
+input = '''
+fn manager_prepare_pipeline_data_embeds_deserialization_errors_in_streams() -> Result<(), ShellError> {
+    Ok(())
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt']
+output = '''
+fn manager_prepare_pipeline_data_embeds_deserialization_errors_in_streams()
+-> Result<(), ShellError> {
+    Ok(())
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024']
+output = '''
+fn manager_prepare_pipeline_data_embeds_deserialization_errors_in_streams() -> Result<(), ShellError>
+{
+    Ok(())
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2027']
+output = '''
+fn manager_prepare_pipeline_data_embeds_deserialization_errors_in_streams() -> Result<
+    (),
+    ShellError,
+> {
+    Ok(())
+}
+'''
+
+[[item]]
+id = 'if-let-after-eq-long-head'
+name = 'An `if let` with a long head stays on the line of `=`'
+summary = 'apfmt and rustfmt 2024 keep an `if let` with a broken head on the line of `=`; rustfmt 2027 may move it to the next line.'
+description = '''
+When the head of an `if let` after `=` has to be broken anyway, apfmt keeps it on the line of `=`. Moving it to the next line lets more of the head fit on its first line, but indents the whole body one level more.
+'''
+changes_2027 = '''
+rustfmt 2024 keeps the `if let` on the line of `=`, as apfmt does, but writes `}) {`. rustfmt 2027 moves the `if let` to the next line.
+'''
+rationale = 'The body is indented less. Neither layout is clearly better.'
+level = "low"
+tags = ['let', 'if']
+verdict = 'neutral'
+related = ['control-flow-after-eq-next-line', 'unsafe-last-operand-brace']
+
+[item.style_guide]
+conforms = "unspecified"
+
+[[item.samples]]
+title = 'A closure in the head'
+edition = "2024"
+input = '''
+fn f() {
+    {
+        let mut pos: usize = if let Some(after_last_slash) = memchr::memchr2(b'*', b'[', path.as_bytes()).map(|i| {
+            path.as_bytes()[..i].iter().rposition(|x| *x == b'/').map_or(0, |x| 1 + x)
+        }) {
+            replacements.push((after_last_slash, 0, &[]));
+            after_last_slash
+        } else {
+            usize::MAX
+        };
+    }
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt']
+output = '''
+fn f() {
+    {
+        let mut pos: usize = if let Some(after_last_slash) =
+            memchr::memchr2(b'*', b'[', path.as_bytes()).map(|i| {
+                path.as_bytes()[..i]
+                    .iter()
+                    .rposition(|x| *x == b'/')
+                    .map_or(0, |x| 1 + x)
+            })
+        {
+            replacements.push((after_last_slash, 0, &[]));
+            after_last_slash
+        } else {
+            usize::MAX
+        };
+    }
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024']
+output = '''
+fn f() {
+    {
+        let mut pos: usize = if let Some(after_last_slash) =
+            memchr::memchr2(b'*', b'[', path.as_bytes()).map(|i| {
+                path.as_bytes()[..i]
+                    .iter()
+                    .rposition(|x| *x == b'/')
+                    .map_or(0, |x| 1 + x)
+            }) {
+            replacements.push((after_last_slash, 0, &[]));
+            after_last_slash
+        } else {
+            usize::MAX
+        };
+    }
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2027']
+output = '''
+fn f() {
+    {
+        let mut pos: usize =
+            if let Some(after_last_slash) = memchr::memchr2(b'*', b'[', path.as_bytes()).map(|i| {
+                path.as_bytes()[..i]
+                    .iter()
+                    .rposition(|x| *x == b'/')
+                    .map_or(0, |x| 1 + x)
+            }) {
+                replacements.push((after_last_slash, 0, &[]));
+                after_last_slash
+            } else {
+                usize::MAX
+            };
+    }
+}
+'''
+
+[[item]]
+id = 'cfg-select-kept'
+name = '`cfg_select!` is copied unchanged'
+summary = 'The nightly rustfmt formats the arms of `cfg_select!`; apfmt copies them unchanged.'
+description = '''
+`cfg_select!` has its own syntax, similar to `match`, which does not parse as macro arguments. apfmt copies it unchanged, like any such macro. Only 4 files in ~/sources and ~/sources2 use it.
+'''
+changes_2027 = '''
+This comes with the newer version, not with the style edition: rustfmt 1.12.0-nightly formats `cfg_select!` also in style edition 2024. rustfmt 1.11.0-stable copies it unchanged, as apfmt does.
+'''
+rationale = 'Copying is safe, but `cfg_select!` is a macro of the standard library with a fixed syntax, so formatting it would be useful.'
+level = "low"
+tags = ['macro']
+verdict = 'neutral'
+
+[item.style_guide]
+conforms = "unspecified"
+
+[[item.samples]]
+title = 'As an expression'
+edition = "2024"
+input = '''
+fn name() -> &'static str {
+    cfg_select! {
+        windows => {  "windows" },
+        _   => { other( 1,2 ) },
+    }
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt', 'rustfmt-2024']
+output = '''
+fn name() -> &'static str {
+    cfg_select! {
+        windows => {  "windows" },
+        _   => { other( 1,2 ) },
+    }
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2027']
+output = '''
+fn name() -> &'static str {
+    cfg_select! {
+        windows => "windows",
+        _ => other(1, 2),
+    }
+}
+'''
+
+[[item]]
+id = 'lazy-static-kept'
+name = '`lazy_static!` is copied unchanged'
+summary = 'rustfmt formats the items of `lazy_static!`; apfmt copies them unchanged.'
+description = '''
+The `static ref` items of `lazy_static!` do not parse as Rust. apfmt copies them unchanged, like the arguments of any macro that do not parse. rustfmt has a special case for this macro, which also deletes the blank lines between the items.
+'''
+changes_2027 = '''
+rustfmt 2024 formats only `lazy_static! { ... }`. rustfmt 2027 formats `lazy_static::lazy_static! { ... }` too.
+'''
+rationale = 'Macro arguments that do not parse are copied, and the blank lines are worth keeping.'
+level = "low"
+tags = ['macro', 'blank-lines']
+verdict = 'neutral'
+
+[item.style_guide]
+conforms = "unspecified"
+
+[[item.references]]
+title = 'rustfmt#6287'
+url = 'https://github.com/rust-lang/rustfmt/pull/6287'
+
+[[item.samples]]
+title = 'Called by its name'
+edition = "2024"
+input = '''
+lazy_static! {
+    static ref   CACHE : Mutex<u32>=Mutex::new(0) ;
+
+    static ref NAME: String = String::new();
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt']
+output = '''
+lazy_static! {
+    static ref   CACHE : Mutex<u32>=Mutex::new(0) ;
+
+    static ref NAME: String = String::new();
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024', 'rustfmt-2027']
+output = '''
+lazy_static! {
+    static ref CACHE: Mutex<u32> = Mutex::new(0);
+    static ref NAME: String = String::new();
+}
+'''
+
+[[item.samples]]
+title = 'Called by its path'
+edition = "2024"
+input = '''
+lazy_static::lazy_static! {
+    static ref   CACHE : Mutex<u32>=Mutex::new(0) ;
+
+    static ref NAME: String = String::new();
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt', 'rustfmt-2024']
+output = '''
+lazy_static::lazy_static! {
+    static ref   CACHE : Mutex<u32>=Mutex::new(0) ;
+
+    static ref NAME: String = String::new();
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2027']
+output = '''
+lazy_static::lazy_static! {
+    static ref CACHE: Mutex<u32> = Mutex::new(0);
+    static ref NAME: String = String::new();
+}
+'''
+
+[[item]]
+id = 'impl-trait-param-breaks'
+name = 'A long `impl Trait` type is broken'
+summary = 'apfmt breaks the generic arguments of an `impl Trait` type that does not fit; rustfmt 2024 lets the line overflow by a few columns.'
+description = '''
+rustfmt 2024 does not count the width of `impl ` when it checks whether the type fits, so the line can exceed `max_width` by up to 5 columns.
+'''
+changes_2027 = '''
+rustfmt 2027 counts the width of `impl ` and breaks the type as apfmt does.
+'''
+rationale = 'The line stays within `max_width`.'
+level = "low"
+tags = ['type', 'fn', 'overflow']
+related = ['return-bounds-break']
+
+[item.style_guide]
+conforms = "unspecified"
+
+[[item.references]]
+title = 'rustfmt#6381'
+url = 'https://github.com/rust-lang/rustfmt/pull/6381'
+
+[[item.samples]]
+title = 'In a parameter'
+edition = "2024"
+input = '''
+fn preferred_supported_encoding(
+    encodings: impl Iterator<Item = Result<(Option<Encoding>, f32), fly_accept_encoding::EncodingError>>,
+) -> Encoding {
+    x
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt', 'rustfmt-2027']
+output = '''
+fn preferred_supported_encoding(
+    encodings: impl Iterator<
+        Item = Result<(Option<Encoding>, f32), fly_accept_encoding::EncodingError>,
+    >,
+) -> Encoding {
+    x
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024']
+output = '''
+fn preferred_supported_encoding(
+    encodings: impl Iterator<Item = Result<(Option<Encoding>, f32), fly_accept_encoding::EncodingError>>,
+) -> Encoding {
+    x
+}
+'''
+
+[[item]]
+id = 'let-chain-pattern-breaks'
+name = 'A pattern in a `let` condition leaves room for ` =`'
+summary = 'apfmt breaks a pattern when the ` =` after it does not fit; rustfmt 2024 lets the line overflow.'
+description = '''
+rustfmt 2024 does not count the ` =` after the pattern of an `if let` or `while let`, so the line can exceed `max_width` by 2 columns.
+'''
+changes_2027 = '''
+rustfmt 2027 counts the ` =` and breaks the pattern as apfmt does.
+'''
+rationale = 'The line stays within `max_width`.'
+level = "low"
+tags = ['if', 'pattern', 'overflow']
+
+[item.style_guide]
+conforms = "unspecified"
+
+[[item.references]]
+title = 'rustfmt#6202'
+url = 'https://github.com/rust-lang/rustfmt/pull/6202'
+
+[[item.samples]]
+title = 'In a `let` chain'
+edition = "2024"
+input = '''
+fn f() {
+    if let Some(node_err) = err.as_node_error()
+        && let node_resolver::errors::PackageResolveErrorKind::PackageFolderResolve(pkg_folder_err) = pkg_err.as_kind()
+    {
+        x();
+    }
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt', 'rustfmt-2027']
+output = '''
+fn f() {
+    if let Some(node_err) = err.as_node_error()
+        && let node_resolver::errors::PackageResolveErrorKind::PackageFolderResolve(
+            pkg_folder_err,
+        ) = pkg_err.as_kind()
+    {
+        x();
+    }
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024']
+output = '''
+fn f() {
+    if let Some(node_err) = err.as_node_error()
+        && let node_resolver::errors::PackageResolveErrorKind::PackageFolderResolve(pkg_folder_err) =
+            pkg_err.as_kind()
+    {
+        x();
+    }
+}
+'''
+
+[[item]]
+id = 'pattern-field-attribute-indent'
+name = 'A pattern field after an attribute is not indented'
+summary = 'apfmt puts a struct pattern field after an attribute at the indentation of the attribute; rustfmt 2024 indents it one level more.'
+description = '''
+An attribute and the field it belongs to start in the same column, as in struct definitions and struct literals.
+'''
+changes_2027 = '''
+rustfmt 2027 no longer indents the field.
+'''
+rationale = 'It is then like any other field with an attribute.'
+level = "low"
+tags = ['attribute', 'pattern']
+
+[item.style_guide]
+conforms = "unspecified"
+
+[[item.samples]]
+title = 'A field with `: _`'
+edition = "2024"
+input = '''
+fn f() {
+    match x {
+        Scan {
+            #[cfg(feature = "cloud")] credential_provider: _,
+            b,
+        } => {}
+    }
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt', 'rustfmt-2027']
+output = '''
+fn f() {
+    match x {
+        Scan {
+            #[cfg(feature = "cloud")]
+            credential_provider: _,
+            b,
+        } => {}
+    }
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024']
+output = '''
+fn f() {
+    match x {
+        Scan {
+            #[cfg(feature = "cloud")]
+                credential_provider: _,
+            b,
+        } => {}
+    }
+}
+'''
+
+[[item]]
+id = 'array-type-const-block'
+name = 'A `const` block as the length of an array type hugs the brackets'
+summary = 'apfmt keeps `[T; const {` on the line and breaks inside the block; rustfmt 2024 breaks the array type first.'
+description = '''
+When an array type with a `const` block as its length does not fit, apfmt breaks only inside the block. rustfmt 2024 moves the type to the next line and breaks it after `;`.
+'''
+changes_2027 = '''
+rustfmt 2027 has the same layout as apfmt.
+'''
+rationale = 'It needs no extra indentation for the block.'
+level = "low"
+tags = ['type', 'block']
+
+[item.style_guide]
+conforms = "unspecified"
+
+[[item.samples]]
+title = 'A long length'
+edition = "2024"
+input = '''
+struct S {
+    _padding: [MaybeUninit<usize>; const { (UV_MUTEX_SIZE - size_of::<Mutex<()>>()) / size_of::<usize>() }],
+}
+'''
+show_input = false
+
+[[item.samples.outputs]]
+versions = ['apfmt', 'rustfmt-2027']
+output = '''
+struct S {
+    _padding: [MaybeUninit<usize>; const {
+        (UV_MUTEX_SIZE - size_of::<Mutex<()>>()) / size_of::<usize>()
+    }],
+}
+'''
+
+[[item.samples.outputs]]
+versions = ['rustfmt-2024']
+output = '''
+struct S {
+    _padding:
+        [MaybeUninit<usize>;
+            const { (UV_MUTEX_SIZE - size_of::<Mutex<()>>()) / size_of::<usize>() }],
+}
+'''

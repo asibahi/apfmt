@@ -3,10 +3,10 @@
 fn f() {
     if a {
         for AllocationDescription { allocation_identifier, queue_identifier, worker_count } in items {
-            x
+            x;
         }
         for AllocationDescription { allocation_identifier, queue_identifier, worker_count } in load(a, b) {
-            x
+            x;
         }
     }
 }

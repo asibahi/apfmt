@@ -20,7 +20,7 @@ pub(crate) use frag::{Edge, Frag};
 use ra_ap_syntax::{SyntaxNode, SyntaxToken, TextRange};
 use rustc_hash::FxHashSet;
 use std::borrow::Cow;
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, Ref, RefCell};
 use trivia::{multiline_comment_lines, normalize_comment_sigil_spacing, trim_comment_line};
 
 /// More splits than any layout of real code has, small enough not to saturate when added up
@@ -149,6 +149,10 @@ impl<'a> Formatter<'a> {
             Some(text) => Cow::Owned(text.clone()),
             None => Cow::Borrowed(token.text()),
         }
+    }
+
+    pub fn placeholders(&self) -> Ref<'_, Placeholders> {
+        self.placeholders.borrow()
     }
 
     /// The placeholder of a repetition of `macro_rules!`, `$( ... ) sep? op`, which may end with
