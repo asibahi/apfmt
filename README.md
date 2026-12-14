@@ -25,6 +25,44 @@ cargo apfmt --check            # write nothing, list the files that would change
 apfmt file.rs                  # format a file (reads stdin when no file is given)
 ```
 
+## Configuration
+
+All options can be set in both `rustfmt.toml` and `apfmt.toml`. Options that `apfmt` does not have are ignored in `rustfmt.toml`, but they are an error in `apfmt.toml`.
+
+### Options shared with rustfmt
+
+| Option | Default | Meaning |
+|---|---|---|
+| `max_width` | `100` | Maximal width of a line |
+| `use_small_heuristics` | `"Default"` | How the width limits below (`fn_call_width` to `single_line_let_else_max_width`) are derived from `max_width`: `"Default"` (scaled up when `max_width` is over 100), `"Max"` (all are `max_width`) or `"Off"` |
+| `fn_call_width` | `60` | Maximal width of call arguments on a single line |
+| `attr_fn_like_width` | `70` | Maximal width of the arguments of a function-like attribute on a single line |
+| `struct_lit_width` | `18` | Maximal width of the fields of a struct literal or pattern on a single line |
+| `struct_variant_width` | `35` | Maximal width of the fields of an enum struct variant on a single line |
+| `array_width` | `60` | Maximal width of array elements on a single line |
+| `chain_width` | `60` | Maximal width of a chain of fields and method calls on a single line |
+| `single_line_if_else_max_width` | `50` | Maximal width of a single-line `if a { b } else { c }` |
+| `single_line_let_else_max_width` | `50` | Maximal width of a single-line `let ... else { ... };`; `0` always breaks it |
+| `tab_spaces` | `4` | Number of spaces per indentation level |
+| `blank_lines_upper_bound` | `1` | Maximal number of consecutive blank lines |
+| `short_array_element_width_threshold` | `10` | Maximal width of simple call arguments and array elements that are filled on lines instead of one per line; `0` disables filling |
+| `trailing_semicolon` | `true` | Put `;` after a `return`, `break` or `continue` ending a block |
+| `match_block_trailing_comma` | `false` | Put `,` after a match arm whose body is a block |
+| `newline_style` | `"Auto"` | Line endings: `"Auto"` (as the first line of the source), `"Native"`, `"Unix"` or `"Windows"` |
+| `reorder_modules` | `true` | Sort groups of `mod name;` |
+| `format_macro_bodies` | `true` | Format the bodies of `macro_rules!` |
+| `edition` | `"2024"` | Rust edition; `--edition` and the edition in `Cargo.toml` take precedence |
+| `disable_all_formatting` | `false` | Leave the source unchanged |
+
+
+### Options specific to apfmt
+
+| Option | Default | Meaning |
+|---|---|---|
+| `trailing_comment_align_threshold` | `40` | Trailing comments of list items are aligned, except after a few widest items separated from the others by a gap of more than this number of columns; `0` disables the alignment |
+| `overflow_line_penalty` | `20` | Cost of a line exceeding `max_width`, in columns of overflow |
+| `normalize_comment_sigil_spacing` | `false` | Put a space after the opening of a comment: `//a` → `// a`, `/*a*/` → `/* a */` |
+
 ## License
 
 MIT OR Apache-2.0.
